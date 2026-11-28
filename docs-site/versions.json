@@ -8,6 +8,11 @@
       "status": "final",
       "initialRelease": true,
       "checksum": "sha256-6bdc557749807426fb44c7304ac601f144d2bee75cc2ed3cfeeb7515240d9f31"
+    },
+    {
+      "version": "2.4.0",
+      "releaseDate": "2026-11-29",
+      "status": "draft"
     }
   ]
 }

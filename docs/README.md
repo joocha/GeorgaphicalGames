@@ -18,6 +18,7 @@ GeoAIGames has two sets of documentation. They have different readers and differ
 | [GAME_DESIGN.md](GAME_DESIGN.md) | gameplay and levels |
 | [SCORING_AND_PROGRESSION.md](SCORING_AND_PROGRESSION.md) | points, multipliers, unlocking |
 | [QUESTION_ENGINE.md](QUESTION_ENGINE.md) | question types and validation |
+| [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md) | Discoveries after each round: engine, content, API, client, integration guide for new games |
 | [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | tables and migrations |
 | [GEOGRAPHIC_DATA_SOURCES.md](GEOGRAPHIC_DATA_SOURCES.md) | facts, sources, licences |
 | [API_REFERENCE.md](API_REFERENCE.md) | endpoints |

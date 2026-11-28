@@ -81,6 +81,13 @@ All nine types are supported by one engine ([QUESTION_ENGINE.md](QUESTION_ENGINE
 - **Rivers** / **Lakes** buttons turn background layers on and off. Layers load only when first needed.
 - After answering: correct countries green, wrong picks red, missed ones light green, labels shown; the object (river, lake or marker) is highlighted and named; the explanation and source appear.
 
+## Discoveries ✅ (v2.4.0)
+
+After every answered round, in every level, the game may show up to five **Discoveries**: short, sourced extras related to the round (Level 1: the country of the round; Levels 2–5: the question's object, answer and category). Items with a real location appear as small purple diamonds on the map; all items appear as "✦ Discover" chips under the Next button (📍 on the map, 💡 card). Tapping opens a sheet with an image, a short description, a "Did you know?" fact, the source, the image credit, "📍 Show on map" and "Read more ↗" (opens outside the game).
+- Discoveries give no points and never change a round, an answer, the score or the flow: Next works as before, and nothing appears if there is no related content or the player is offline.
+- New items are preferred; items shown earlier in the same game are not repeated.
+- 59 verified items in v2.4.0 (35 on the map). Technical design: [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md).
+
 ## Difficulty
 
 - Level 1: Easy / Hard modes (as before).

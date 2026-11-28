@@ -60,6 +60,7 @@ model User {
   sessions     GameSession[]
   results      GameResult[]
   levelUnlocks UserLevelUnlock[]
+  discoveries  DiscoveryView[]
 
   @@map("users")
 }
@@ -196,11 +197,12 @@ model GameSession {
   // Rounds served by the question engine (NULL for client-run games).
   roundsPlanned   Int?              @map("rounds_planned")
 
-  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gameMode GameMode     @relation(fields: [gameModeId], references: [id], onDelete: Restrict)
-  level    GameLevel?   @relation(fields: [levelId], references: [id], onDelete: Restrict)
-  result   GameResult?
-  answers  GameAnswer[]
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameMode    GameMode        @relation(fields: [gameModeId], references: [id], onDelete: Restrict)
+  level       GameLevel?      @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  result      GameResult?
+  answers     GameAnswer[]
+  discoveries DiscoveryView[]
 
   // Target of game_results' composite foreign key: guarantees a result's
   // user and mode are exactly those of its session.
@@ -450,10 +452,11 @@ model Question {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  level      GameLevel    @relation(fields: [levelId], references: [id], onDelete: Restrict)
-  mapObject  GeoObject?   @relation(fields: [mapObjectId], references: [id], onDelete: Restrict)
-  dataSource DataSource?  @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
-  answers    GameAnswer[]
+  level       GameLevel       @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  mapObject   GeoObject?      @relation(fields: [mapObjectId], references: [id], onDelete: Restrict)
+  dataSource  DataSource?     @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  answers     GameAnswer[]
+  discoveries DiscoveryView[]
 
   @@index([levelId, verificationStatus, isActive])
   @@index([mapObjectId])
@@ -483,6 +486,7 @@ model DataSource {
   objectCountries GeoObjectCountry[]
   objectLinks     GeoObjectLink[]
   resourceStats   CountryResourceStat[]
+  discoveryItems  DiscoveryItem[]
 
   @@map("data_sources")
 }
@@ -531,12 +535,13 @@ model GeoObject {
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  dataSource    DataSource?           @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
-  countries     GeoObjectCountry[]
-  links         GeoObjectLink[]       @relation("from")
-  linkedFrom    GeoObjectLink[]       @relation("to")
-  questions     Question[]
-  resourceStats CountryResourceStat[]
+  dataSource     DataSource?           @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  countries      GeoObjectCountry[]
+  links          GeoObjectLink[]       @relation("from")
+  linkedFrom     GeoObjectLink[]       @relation("to")
+  questions      Question[]
+  resourceStats  CountryResourceStat[]
+  discoveryItems DiscoveryItem[]
 
   @@index([objectType])
   @@index([dataSourceId])
@@ -613,4 +618,127 @@ model CountryResourceStat {
   @@index([resourceObjectId, metric, dataYear])
   @@index([dataSourceId])
   @@map("country_resource_stats")
+}
+
+// ---------------------------------------------------------------------------
+// Discovery (v2.4.0): educational extras shown after a round, in every game.
+// Docs: docs/DISCOVERY_SYSTEM.md. CHECKs live in migration 20261128000000.
+// ---------------------------------------------------------------------------
+
+// A Discovery item: a place, concept, statistic, person, event... Imported
+// from backend/content/discovery/ (curated) or created as an AI draft
+// ('in_review'). Only verified AND active items are ever shown.
+model DiscoveryItem {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Stable key from the content files, e.g. "geo.lake_baikal".
+  code               String    @unique @db.VarChar(120)
+  // School subject (geography, chemistry, physics, history...): a code, so a
+  // new subject needs no schema change.
+  subject            String    @default("geography") @db.VarChar(32)
+  // Display category (nature, technology, resources...), also a code.
+  category           String    @db.VarChar(32)
+  // place, concept, statistic, person, event, element...
+  contentType        String    @map("content_type") @db.VarChar(32)
+  // The verified geographic object the item is about, if any. Its
+  // coordinates are copied to lat/lon on import.
+  geoObjectId        String?   @map("geo_object_id") @db.Uuid
+  // Only real locations; NULL for concepts (shown as cards, not markers).
+  lat                Decimal?  @db.Decimal(9, 6)
+  lon                Decimal?  @db.Decimal(9, 6)
+  // Relevance links (see engine/discovery.js): geo_objects codes, country
+  // map names, topics (question categories), question codes, level codes
+  // (empty = every level).
+  objectCodes        String[]  @default([]) @map("object_codes")
+  countryNames       String[]  @default([]) @map("country_names")
+  topics             String[]  @default([])
+  questionCodes      String[]  @default([]) @map("question_codes")
+  levelCodes         String[]  @default([]) @map("level_codes")
+  // 1 (easy) .. 3 (hard).
+  difficulty         Int       @default(1) @db.SmallInt
+  // An image is only stored with its attribution and licence (CHECK).
+  imageUrl           String?   @map("image_url")
+  imageAttribution   String?   @map("image_attribution")
+  imageLicense       String?   @map("image_license") @db.VarChar(64)
+  imageSourceUrl     String?   @map("image_source_url")
+  referenceUrl       String?   @map("reference_url")
+  dataSourceId       String?   @map("data_source_id") @db.Uuid
+  dataYear           Int?      @map("data_year")
+  // Optional extras, e.g. {"statistic":{"metric":"mine_production","year":2024}}.
+  metadata           Json      @default("{}") @db.JsonB
+  isActive           Boolean   @default(true) @map("is_active")
+  // draft | in_review | verified | rejected.
+  verificationStatus String    @default("draft") @map("verification_status") @db.VarChar(16)
+  // curated | ai_generated | imported.
+  origin             String    @default("curated") @db.VarChar(16)
+  reviewedBy         String?   @map("reviewed_by") @db.VarChar(64)
+  reviewedAt         DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewNote         String?   @map("review_note")
+  version            Int       @default(1)
+  contentHash        String?   @map("content_hash") @db.VarChar(64)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  geoObject    GeoObject?                 @relation(fields: [geoObjectId], references: [id], onDelete: Restrict)
+  dataSource   DataSource?                @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  translations DiscoveryItemTranslation[]
+  views        DiscoveryView[]
+
+  @@index([subject, verificationStatus, isActive])
+  @@index([objectCodes], type: Gin)
+  @@index([countryNames], type: Gin)
+  @@index([topics], type: Gin)
+  @@index([questionCodes], type: Gin)
+  @@index([geoObjectId])
+  @@index([dataSourceId])
+  @@map("discovery_items")
+}
+
+// The player-visible text of an item in one language (BCP 47). English is
+// required by the content validator and is the fallback for every language.
+model DiscoveryItemTranslation {
+  itemId    String   @map("item_id") @db.Uuid
+  language  String   @db.VarChar(16)
+  title     String   @db.VarChar(200)
+  // Short description.
+  summary   String?
+  // The "did you know?" fact.
+  fact      String?
+  imageAlt  String?  @map("image_alt")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  item DiscoveryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, language])
+  @@map("discovery_item_translations")
+}
+
+// A player's Discovery history: one row per player and item (no duplicates),
+// updated each time the item is shown or opened. Used to vary selections.
+// Player data: only ever read for the player it belongs to.
+model DiscoveryView {
+  userId         String    @map("user_id") @db.Uuid
+  itemId         String    @map("item_id") @db.Uuid
+  firstShownAt   DateTime  @default(now()) @map("first_shown_at") @db.Timestamptz(6)
+  lastShownAt    DateTime  @default(now()) @map("last_shown_at") @db.Timestamptz(6)
+  shownCount     Int       @default(1) @map("shown_count")
+  // Last time the player opened the item's details.
+  openedAt       DateTime? @map("opened_at") @db.Timestamptz(6)
+  openCount      Int       @default(0) @map("open_count")
+  // Context of the last time it was shown.
+  lastSessionId  String?   @map("last_session_id") @db.Uuid
+  lastRoundIndex Int?      @map("last_round_index")
+  lastLevelCode  String?   @map("last_level_code") @db.VarChar(32)
+  lastQuestionId String?   @map("last_question_id") @db.Uuid
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item         DiscoveryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  lastSession  GameSession?  @relation(fields: [lastSessionId], references: [id], onDelete: SetNull)
+  lastQuestion Question?     @relation(fields: [lastQuestionId], references: [id], onDelete: SetNull)
+
+  @@id([userId, itemId])
+  @@index([itemId])
+  @@index([lastSessionId])
+  @@index([lastQuestionId])
+  @@map("discovery_views")
 }

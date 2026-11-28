@@ -10,12 +10,16 @@
 //   (game_answers.question_version / correct_answers).
 // - Questions that only exist in the database (e.g. AI drafts from n8n) are
 //   left alone. Retire a curated question with "active": false.
+// - Discovery items follow the same rules (upsert by code, version + 1 on a
+//   change, retire with "active": false). Their translations are content
+//   only: a language removed from the file is removed from the item, so a
+//   translation that is no longer reviewed is never shown.
 import { withTransaction } from '../db.js';
 
 export async function importContent(pool, content, { log = () => {} } = {}) {
   return withTransaction(pool, async (db) => {
     const summary = { sources: 0, countries: 0, objects: 0, relations: 0, links: 0, retiredFacts: 0, stats: 0,
-      questions: { inserted: 0, updated: 0, unchanged: 0 } };
+      questions: { inserted: 0, updated: 0, unchanged: 0 }, discoveries: { inserted: 0, updated: 0, unchanged: 0 } };
 
     // Sources -------------------------------------------------------------
     const sourceId = new Map();
@@ -169,6 +173,60 @@ export async function importContent(pool, content, { log = () => {} } = {}) {
       } else {
         summary.questions.unchanged++;
       }
+    }
+
+    // Discovery items ------------------------------------------------------
+    for (const d of content.discoveries || []) {
+      const params = [d.code, d.subject, d.category, d.contentType, d.geoObjectCode ? objectId.get(d.geoObjectCode) : null,
+        d.lat, d.lon, d.objectCodes, d.countryNames, d.topics, d.questionCodes, d.levelCodes, d.difficulty,
+        d.imageUrl, d.imageAttribution, d.imageLicense, d.imageSourceUrl, d.referenceUrl, sourceId.get(d.sourceCode) ?? null,
+        d.dataYear, d.metadata, d.isActive, d.verificationStatus, d.origin, d.reviewedBy, d.reviewNote, d.contentHash];
+      const existing = await db.query(`SELECT id, content_hash FROM discovery_items WHERE code = $1 FOR UPDATE`, [d.code]);
+      let id;
+      if (!existing.rows.length) {
+        const { rows } = await db.query(
+          `INSERT INTO discovery_items (code, subject, category, content_type, geo_object_id, lat, lon, object_codes, country_names,
+               topics, question_codes, level_codes, difficulty, image_url, image_attribution, image_license, image_source_url,
+               reference_url, data_source_id, data_year, metadata, is_active, verification_status, origin, reviewed_by, review_note,
+               content_hash, reviewed_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24,
+                   $25, $26, $27, CASE WHEN $23::varchar = 'verified' THEN now() END)
+           RETURNING id`,
+          params,
+        );
+        id = rows[0].id;
+        summary.discoveries.inserted++;
+      } else if (existing.rows[0].content_hash !== d.contentHash) {
+        id = existing.rows[0].id;
+        await db.query(
+          `UPDATE discovery_items SET subject = $2, category = $3, content_type = $4, geo_object_id = $5, lat = $6, lon = $7,
+               object_codes = $8, country_names = $9, topics = $10, question_codes = $11, level_codes = $12, difficulty = $13,
+               image_url = $14, image_attribution = $15, image_license = $16, image_source_url = $17, reference_url = $18,
+               data_source_id = $19, data_year = $20, metadata = $21, is_active = $22, verification_status = $23, origin = $24,
+               reviewed_by = $25, review_note = $26, content_hash = $27,
+               reviewed_at = CASE WHEN $23::varchar = 'verified' THEN now() ELSE reviewed_at END,
+               version = version + 1, updated_at = now()
+           WHERE code = $1`,
+          params,
+        );
+        summary.discoveries.updated++;
+      } else {
+        summary.discoveries.unchanged++;
+        continue;
+      }
+      for (const t of d.translations) {
+        await db.query(
+          `INSERT INTO discovery_item_translations (item_id, language, title, summary, fact, image_alt)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (item_id, language) DO UPDATE SET title = EXCLUDED.title, summary = EXCLUDED.summary,
+               fact = EXCLUDED.fact, image_alt = EXCLUDED.image_alt, updated_at = now()`,
+          [id, t.language, t.title, t.summary, t.fact, t.imageAlt],
+        );
+      }
+      await db.query(
+        `DELETE FROM discovery_item_translations WHERE item_id = $1 AND NOT (language = ANY($2::text[]))`,
+        [id, d.translations.map((t) => t.language)],
+      );
     }
 
     return summary;

@@ -20,8 +20,8 @@ Player identity comes **only** from the verified Telegram `initData`, never from
 | 400 | `invalid_request` (malformed codes), `not_question_engine`, Express JSON errors |
 | 401 | `invalid_init_data`, `init_data_expired`, `unauthorized` |
 | 403 | `level_locked` (message = how to unlock) |
-| 404 | `session_not_found`, `mode_not_found`, `round_not_found`, `object_not_found`, `level_not_found`, `Not found` |
-| 409 | `session_closed`, `round_already_answered`, `round_out_of_order`, `rounds_unanswered`, `no_questions`, `draft_exists` |
+| 404 | `session_not_found`, `mode_not_found`, `round_not_found`, `object_not_found`, `level_not_found`, `discovery_not_found`, `Not found` |
+| 409 | `session_closed`, `round_already_answered`, `round_out_of_order`, `rounds_unanswered`, `round_not_answered`, `no_questions`, `draft_exists` |
 | 422 | `invalid_result`, `invalid_answer`, `invalid_rounds`, `invalid_draft` |
 | 503 | `database_not_configured`, `auth_not_configured`, `internal_api_not_configured` |
 | 500 | `internal_error` |
@@ -39,8 +39,11 @@ Player identity comes **only** from the verified Telegram `initData`, never from
 | `POST /sessions/:id/answers` | player | **v2.0.0** |
 | `POST /sessions/:id/complete` | player | v1.4.4, extended in v2.0.0 |
 | `POST /sessions/:id/abandon` | player | v1.4.4 |
+| `POST /discoveries` | player | **v2.4.0** |
+| `POST /discoveries/:id/open` | player | **v2.4.0** |
 | `GET /internal/geo-objects/:code` | internal | **v2.0.0** |
 | `POST /internal/question-drafts` | internal | **v2.0.0** |
+| `POST /internal/discovery-drafts` | internal | **v2.4.0** |
 
 All v1 request and response shapes still work; v2 only **adds** fields. v2.1.0 changed point **values** (÷10; see [SCORING_AND_PROGRESSION.md](SCORING_AND_PROGRESSION.md)): a Level 1 client must submit scores on the session's scale, and older results are reported ÷10 in bests and totals.
 
@@ -138,6 +141,34 @@ Body `{round, answer}`, with `answer` per mode: `{optionIds:[...]}`, `{countries
 ```
 `averageResponseMs` and `categories` cover question-engine rounds only. `totalScore` (v2.1.0) is the lifetime score on the current scale, the value used for unlocking. `totalPoints` is the raw `SUM(score)` as stored (it mixes scales for players with pre-v2.1 results) and is kept for compatibility.
 
+### `POST /discoveries` (all games, v2.4.0)
+Discovery items for a round the player has **already answered** ([DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md)). Never changes scores, answers or results; the response of `POST /sessions/:id/answers` is unchanged.
+
+Body, one of:
+- question engine: `{"sessionId": "…", "round": 3}`. The server derives the topic from the answered question.
+- client-run game (Level 1): `{"sessionId": "…", "round": 0, "context": {"countries": ["Peru"], "topics": ["countries"]}}`. `sessionId`/`round` are optional; `context` may hold `countries` (map names), `objects` (geo-object codes), `topics`, `question`, `level`, `difficulty`, `subject` (≤ 20 entries each; anything else is ignored). With a session, the game, level and subject come from the session.
+
+Optional: `language` (BCP 47; default: the player's Telegram language, then English), `limit` (1–7, default 5).
+```json
+{ "enabled": true,
+  "items": [
+    { "id": "6f1c…", "code": "geo.lake_titicaca", "presentation": "map", "subject": "geography", "category": "nature", "categoryLabel": "Nature",
+      "type": "place", "language": "en", "title": "Lake Titicaca", "summary": "A lake high in the Andes, on the border of Peru and Bolivia.",
+      "fact": "Its surface lies at about 3,812 m above sea level.",
+      "location": { "lat": -15.825, "lon": -69.325, "x": 307.4, "y": 294 },
+      "image": null, "referenceUrl": "https://en.wikipedia.org/wiki/Lake_Titicaca",
+      "source": { "name": "Wikipedia (English)", "url": "https://en.wikipedia.org/", "year": null } },
+    { "id": "a07e…", "code": "geo.amazon", "presentation": "card", "title": "Amazon", "location": null,
+      "image": { "url": "https://…/500px-Amazon_River_ESA387332.jpg", "alt": "Amazon", "attribution": "European Space Agency, via Wikimedia Commons",
+                 "license": "CC BY-SA 3.0 igo", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amazon_River_ESA387332.jpg" }, "…": "…" } ] }
+```
+`presentation` is `map` only when the item has real coordinates (`location.x/y` in map coordinates); otherwise `card` and `location: null`. Missing parts (`summary`, `fact`, `image`, `referenceUrl`, `source`) are `null`. No related content → `{"enabled": true, "items": []}`. Switched off (`DISCOVERY_ENABLED=false`, or `game_modes.config.discovery.enabled = false` for the session's mode) → `{"enabled": false, "items": []}`. The same session and round asked again returns the same items without recording them twice.
+
+Errors: `409 round_not_answered` (question engine, before the answer), `404 session_not_found` (unknown or another player's session), `404 round_not_found`, `422 invalid_request` (no `context` for a game without a session, `round` missing for an engine session, bad `limit`).
+
+### `POST /discoveries/:id/open` (v2.4.0)
+The player opened an item's details (history only). `204`; `404 discovery_not_found` if this item was never shown to **this** player.
+
 ### `GET /internal/geo-objects/:code`
 Verified facts only.
 ```json
@@ -157,6 +188,15 @@ Body `{level, question, generator?}`, where `question` uses the content-file for
   "generator": {"workflow":"draft-questions","model":"…","runId":"…"} }
 ```
 → `201 {"draft":{"id":"…","code":"ai.hydro.rhine.countries","verification_status":"in_review","factChecked":true}}`. `422 invalid_draft` (including "contradicts verified knowledge"), `409 draft_exists`. Drafts are never served until approved.
+
+### `POST /internal/discovery-drafts` (v2.4.0)
+Body `{subject?, item, generator?}`, where `item` uses the content-file format ([DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#8-content-management-and-validation)) and `code` starts with `ai.`. Validated like curated content: known objects, countries, sources; coordinates only from a verified object or with a named source; images need attribution and licence; https links.
+```json
+{ "item": { "code": "ai.geo.lake_malawi", "category": "nature", "type": "place", "object": "lake_malawi", "topics": ["lakes"], "source": "wikipedia",
+            "text": { "en": { "title": "Lake Malawi", "summary": "…" } } },
+  "generator": {"workflow":"draft-discoveries","model":"…","runId":"…"} }
+```
+→ `201 {"draft":{"id":"…","code":"ai.geo.lake_malawi","verification_status":"in_review","location":null}}`. `422 invalid_draft`, `409 draft_exists`. Drafts are never shown until approved (`npm run discoveries -- approve`).
 
 ## Validation summary
 Codes match `^[a-z][a-z0-9_]*$`; session ids are UUIDs (anything else → 404); request bodies are limited to 100 KB; `details` to 16 KB; answers are shape-checked per mode; results are checked against mode rules. Players can only see and modify their own sessions.

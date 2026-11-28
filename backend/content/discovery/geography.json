@@ -1,0 +1,1521 @@
+{
+ "_doc": "Discovery items: educational extras shown after a round (docs/DISCOVERY_SYSTEM.md). Every sentence restates a fact that is already verified in geo-objects.json, resource-stats.json or the reviewed question explanations. Coordinates are never written here: map items take the verified coordinates of their `object`; items without one are shown as cards. Images are Wikimedia Commons files with a free licence (CC0, public domain, CC BY, CC BY-SA) and a named author.",
+ "subject": "geography",
+ "status": "verified",
+ "reviewedBy": "seed:v2.4.0",
+ "reviewNote": "v2.4.0 sample set (AI-assisted build, 2026-11-28). Text restricted to facts already verified in the knowledge base and the reviewed question explanations; no new facts. Reference URLs resolved and image licences read from the Wikimedia Commons API (extmetadata) on 2026-11-28; images without a free licence or a named author were left out. A human spot-check is recommended before wide release.",
+ "items": [
+  {
+   "code": "geo.lake_baikal",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_baikal",
+   "reference": "https://en.wikipedia.org/wiki/Lake_Baikal",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Baikal.A2001296.0420.250m-NASA.jpg/500px-Baikal.A2001296.0420.250m-NASA.jpg",
+    "attribution": "Jacques Descloitres, MODIS Land Rapid Response Team, NASA/GSFC, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Baikal.A2001296.0420.250m-NASA.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Lake Baikal",
+     "summary": "A lake in Siberia, Russia, up to 1,642 m deep: the deepest lake in the world.",
+     "fact": "Baikal is 25–30 million years old, the oldest lake on Earth, and holds about 22–23% of the world’s fresh surface water."
+    }
+   }
+  },
+  {
+   "code": "geo.lake_victoria",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_victoria",
+   "reference": "https://en.wikipedia.org/wiki/Lake_Victoria",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/ISS042-E-263206_-_View_of_Earth.jpg/500px-ISS042-E-263206_-_View_of_Earth.jpg",
+    "attribution": "Earth Science and Remote Sensing Unit, Lyndon B. Johnson Space Center, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:ISS042-E-263206_-_View_of_Earth.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Lake Victoria",
+     "summary": "Africa’s largest lake by area (about 59,947 km²), shared by Tanzania, Uganda and Kenya.",
+     "fact": "It is drained by only one river, the Nile, near Jinja in Uganda on its northern shore."
+    }
+   }
+  },
+  {
+   "code": "geo.lake_titicaca",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_titicaca",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Lake_Titicaca",
+   "text": {
+    "en": {
+     "title": "Lake Titicaca",
+     "summary": "A lake high in the Andes, on the border of Peru and Bolivia.",
+     "fact": "Its surface lies at about 3,812 m above sea level."
+    }
+   }
+  },
+  {
+   "code": "geo.lake_superior",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_superior",
+   "reference": "https://en.wikipedia.org/wiki/Lake_Superior",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Lake_Superior%2C_ISS.jpg/500px-Lake_Superior%2C_ISS.jpg",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lake_Superior,_ISS.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Lake Superior",
+     "summary": "A lake on the Canada–United States border, with Ontario to the north and east.",
+     "fact": "It is the largest freshwater lake in the world by surface area. Lake Victoria is second."
+    }
+   }
+  },
+  {
+   "code": "geo.lake_tanganyika",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_tanganyika",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Lake_Tanganyika",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/STS51G-034-0012_Lake_Tanganyika_June1985.jpg/500px-STS51G-034-0012_Lake_Tanganyika_June1985.jpg",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:STS51G-034-0012_Lake_Tanganyika_June1985.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Lake Tanganyika",
+     "summary": "A long, narrow rift lake shared by Tanzania, DR Congo, Burundi and Zambia.",
+     "fact": "It reaches 1,471 m, second only to Lake Baikal, and is the second-largest freshwater lake by volume."
+    }
+   }
+  },
+  {
+   "code": "geo.lake_ladoga",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_ladoga",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Lake_Ladoga",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Sortavalan_saaristoa.jpg/500px-Sortavalan_saaristoa.jpg",
+    "attribution": "Yoneh at Finnish Wikipedia, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sortavalan_saaristoa.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Lake Ladoga",
+     "summary": "A lake in northwestern Russia, near Saint Petersburg.",
+     "fact": "It is the largest lake located entirely in Europe, and Russia’s second-largest lake after Baikal."
+    }
+   }
+  },
+  {
+   "code": "geo.caspian_sea",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "seas",
+    "lakes",
+    "complex_relationships"
+   ],
+   "source": "wikipedia",
+   "object": "caspian_sea",
+   "reference": "https://en.wikipedia.org/wiki/Caspian_Sea",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Caspian_Sea_from_orbit.jpg/500px-Caspian_Sea_from_orbit.jpg",
+    "attribution": "Jeff Schmaltz, MODIS Rapid Response Team, NASA/GSFC, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Caspian_Sea_from_orbit.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Caspian Sea",
+     "summary": "Bordered by five countries: Russia, Kazakhstan, Turkmenistan, Iran and Azerbaijan.",
+     "fact": "It is the largest inland body of water on Earth. The Volga flows into it, and it has no outlet to the ocean."
+    }
+   }
+  },
+  {
+   "code": "geo.victoria_falls",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "waterfalls"
+   ],
+   "source": "wikipedia",
+   "object": "victoria_falls",
+   "reference": "https://en.wikipedia.org/wiki/Victoria_Falls",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Cataratas_Victoria%2C_Zambia-Zimbabue%2C_2018-07-27%2C_DD_04.jpg/500px-Cataratas_Victoria%2C_Zambia-Zimbabue%2C_2018-07-27%2C_DD_04.jpg",
+    "attribution": "Diego Delso, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_04.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Victoria Falls",
+     "summary": "A waterfall on the Zambezi, on the border between Zambia and Zimbabwe.",
+     "fact": "Its Lozi name, Mosi-oa-Tunya, means “thundering smoke”."
+    }
+   }
+  },
+  {
+   "code": "geo.angel_falls",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "waterfalls"
+   ],
+   "source": "wikipedia",
+   "object": "angel_falls",
+   "reference": "https://en.wikipedia.org/wiki/Angel_Falls",
+   "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/SaltoAngel1.jpg",
+    "attribution": "Rich Childs, via Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:SaltoAngel1.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Angel Falls",
+     "summary": "A waterfall in Venezuela.",
+     "fact": "Its water drops 979 m: it is the tallest uninterrupted waterfall in the world."
+    }
+   }
+  },
+  {
+   "code": "geo.niagara_falls",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "waterfalls"
+   ],
+   "source": "wikipedia",
+   "object": "niagara_falls",
+   "reference": "https://en.wikipedia.org/wiki/Niagara_Falls",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/3Falls_Niagara.jpg/500px-3Falls_Niagara.jpg",
+    "attribution": "Saffron Blaze, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:3Falls_Niagara.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Niagara Falls",
+     "summary": "On the border of Ontario (Canada) and New York (United States), where the Niagara River drains Lake Erie into Lake Ontario.",
+     "fact": "The falls have the highest flow rate of any waterfall in North America."
+    }
+   }
+  },
+  {
+   "code": "geo.strait_of_gibraltar",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "straits",
+    "strategic_straits"
+   ],
+   "source": "wikipedia",
+   "object": "strait_of_gibraltar",
+   "reference": "https://en.wikipedia.org/wiki/Strait_of_Gibraltar",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/STS059-238-074_Strait_of_Gibraltar.jpg/500px-STS059-238-074_Strait_of_Gibraltar.jpg",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:STS059-238-074_Strait_of_Gibraltar.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Strait of Gibraltar",
+     "summary": "The strait that connects the Atlantic Ocean to the Mediterranean Sea.",
+     "fact": "It separates Europe from Africa."
+    }
+   }
+  },
+  {
+   "code": "geo.bosporus",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "straits",
+    "strategic_straits"
+   ],
+   "source": "wikipedia",
+   "object": "bosporus",
+   "reference": "https://en.wikipedia.org/wiki/Bosporus",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Turkish_Strait_disambig.svg/500px-Turkish_Strait_disambig.svg.png",
+    "attribution": "User:Interiot, via Wikimedia Commons",
+    "license": "CC BY-SA 2.5",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Turkish_Strait_disambig.svg"
+   },
+   "text": {
+    "en": {
+     "title": "Bosporus",
+     "summary": "A strait in Istanbul, Turkey, linking the Black Sea to the Sea of Marmara.",
+     "fact": "It forms part of the boundary between Europe and Asia."
+    }
+   }
+  },
+  {
+   "code": "geo.strait_of_malacca",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "straits",
+    "strategic_straits",
+    "trade_routes"
+   ],
+   "source": "wikipedia",
+   "object": "strait_of_malacca",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Strait_of_Malacca",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Strait_of_Malacca_highlighted.png/500px-Strait_of_Malacca_highlighted.png",
+    "attribution": "User:Wolrd (derived blank map), via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Strait_of_Malacca_highlighted.png"
+   },
+   "text": {
+    "en": {
+     "title": "Strait of Malacca",
+     "summary": "Between the Malay Peninsula and Sumatra, it connects the Andaman Sea with the South China Sea.",
+     "fact": "It is the main shipping channel between the Indian and Pacific oceans, and one of the most important shipping lanes in the world."
+    }
+   }
+  },
+  {
+   "code": "geo.bab_el_mandeb",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "straits",
+    "strategic_straits",
+    "shipping_routes"
+   ],
+   "source": "wikipedia",
+   "object": "bab_el_mandeb",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Bab_al-Mandab_Strait",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Bab-el-Mandeb_And_Red_Sea_NASA_photo.webp/500px-Bab-el-Mandeb_And_Red_Sea_NASA_photo.webp",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bab-el-Mandeb_And_Red_Sea_NASA_photo.webp"
+   },
+   "text": {
+    "en": {
+     "title": "Bab-el-Mandeb",
+     "summary": "A strait between the Red Sea and the Gulf of Aden, bordered by Yemen, Djibouti and Eritrea.",
+     "fact": "Ships sailing from the Gulf of Aden to the Suez Canal pass through it, then sail north up the Red Sea."
+    }
+   }
+  },
+  {
+   "code": "geo.suez_canal",
+   "category": "technology",
+   "type": "place",
+   "topics": [
+    "canals",
+    "strategic_straits",
+    "shipping_routes"
+   ],
+   "source": "wikipedia",
+   "object": "suez_canal",
+   "reference": "https://en.wikipedia.org/wiki/Suez_Canal",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Iss016e019375.jpg/500px-Iss016e019375.jpg",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Iss016e019375.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Suez Canal",
+     "summary": "A canal in Egypt linking the Mediterranean Sea to the Red Sea.",
+     "fact": "It crosses the Isthmus of Suez, between Africa and Asia."
+    }
+   }
+  },
+  {
+   "code": "geo.panama_canal",
+   "category": "technology",
+   "type": "place",
+   "topics": [
+    "canals",
+    "shipping_routes"
+   ],
+   "source": "wikipedia",
+   "object": "panama_canal",
+   "reference": "https://en.wikipedia.org/wiki/Panama_Canal",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Panama_Canal_Map_EN.svg/500px-Panama_Canal_Map_EN.svg.png",
+    "attribution": "Thoroe, via Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Panama_Canal_Map_EN.svg"
+   },
+   "text": {
+    "en": {
+     "title": "Panama Canal",
+     "summary": "A canal across Panama.",
+     "fact": "It links the Atlantic Ocean, through the Caribbean Sea, with the Pacific Ocean."
+    }
+   }
+  },
+  {
+   "code": "geo.mount_everest",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "peaks",
+    "mountain_ranges"
+   ],
+   "source": "wikipedia",
+   "object": "mount_everest",
+   "reference": "https://en.wikipedia.org/wiki/Mount_Everest",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Mt._Everest_from_Gokyo_Ri_November_5%2C_2012.jpg/500px-Mt._Everest_from_Gokyo_Ri_November_5%2C_2012.jpg",
+    "attribution": "Rdevany, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mount Everest",
+     "summary": "Its summit is on the border between Nepal and China, in the Mahalangur Himal sub-range of the Himalayas.",
+     "fact": "At 8,849 m it is the highest mountain on Earth."
+    }
+   }
+  },
+  {
+   "code": "geo.mont_blanc",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "peaks",
+    "mountain_ranges"
+   ],
+   "source": "wikipedia",
+   "object": "mont_blanc",
+   "reference": "https://en.wikipedia.org/wiki/Mont_Blanc",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Mont_Blanc_Aiguille.jpg/500px-Mont_Blanc_Aiguille.jpg",
+    "attribution": "Hseugut, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mont_Blanc_Aiguille.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mont Blanc",
+     "summary": "A mountain in the Alps, on the border of France and Italy.",
+     "fact": "At about 4,807 m it is the highest mountain in Europe outside the Caucasus."
+    }
+   }
+  },
+  {
+   "code": "geo.aconcagua",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "peaks",
+    "mountain_ranges"
+   ],
+   "source": "wikipedia",
+   "object": "aconcagua",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Aconcagua",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Aconcagua2016.jpg/500px-Aconcagua2016.jpg",
+    "attribution": "Bjørn Christian Tørrissen, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aconcagua2016.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Aconcagua",
+     "summary": "A mountain in the Andes, in Mendoza Province, Argentina.",
+     "fact": "It is the highest mountain outside Asia."
+    }
+   }
+  },
+  {
+   "code": "geo.mount_elbrus",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "peaks",
+    "mountain_ranges"
+   ],
+   "source": "wikipedia",
+   "object": "mount_elbrus",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Mount_Elbrus",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Mount_Elbrus_%28cropped%29.jpg/500px-Mount_Elbrus_%28cropped%29.jpg",
+    "attribution": "Aleksandr Markin, via Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mount_Elbrus_(cropped).jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mount Elbrus",
+     "summary": "A mountain in southern Russia.",
+     "fact": "At 5,642 m it is the highest peak of the Caucasus Mountains."
+    }
+   }
+  },
+  {
+   "code": "geo.mount_kilimanjaro",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "volcanoes",
+    "peaks"
+   ],
+   "source": "wikipedia",
+   "object": "mount_kilimanjaro",
+   "reference": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Kilimanjaro_from_Amboseli.jpg/500px-Kilimanjaro_from_Amboseli.jpg",
+    "attribution": "Sergey Pesterev, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mount Kilimanjaro",
+     "summary": "A large dormant stratovolcano in Tanzania.",
+     "fact": "At 5,895 m it is the highest volcano in the Eastern Hemisphere."
+    }
+   }
+  },
+  {
+   "code": "geo.mount_fuji",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "volcanoes",
+    "peaks"
+   ],
+   "source": "wikipedia",
+   "object": "mount_fuji",
+   "reference": "https://en.wikipedia.org/wiki/Mount_Fuji",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg/500px-View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
+    "attribution": "Suicasmo, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mount Fuji",
+     "summary": "An active stratovolcano on the island of Honshu.",
+     "fact": "At 3,776 m it is Japan’s highest mountain."
+    }
+   }
+  },
+  {
+   "code": "geo.grand_canyon",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "canyons"
+   ],
+   "source": "wikipedia",
+   "object": "grand_canyon",
+   "reference": "https://en.wikipedia.org/wiki/Grand_Canyon",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Canyon_River_Tree_%28165872763%29.jpeg/500px-Canyon_River_Tree_%28165872763%29.jpeg",
+    "attribution": "Lennart Sikkema, via Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Canyon_River_Tree_(165872763).jpeg"
+   },
+   "text": {
+    "en": {
+     "title": "Grand Canyon",
+     "summary": "A canyon in Arizona, United States, carved by the Colorado River.",
+     "fact": "Its walls expose nearly two billion years of rock layers."
+    }
+   }
+  },
+  {
+   "code": "geo.gotthard_base_tunnel",
+   "category": "technology",
+   "type": "place",
+   "topics": [
+    "tunnels"
+   ],
+   "source": "wikipedia",
+   "object": "gotthard_base_tunnel",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Gotthard_Base_Tunnel",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/20141120_gotthard-basistunnel02-wikipedia-hannes-ortlieb.jpg/500px-20141120_gotthard-basistunnel02-wikipedia-hannes-ortlieb.jpg",
+    "attribution": "Hannes Ortlieb, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0 de",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20141120_gotthard-basistunnel02-wikipedia-hannes-ortlieb.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Gotthard Base Tunnel",
+     "summary": "A railway tunnel in Switzerland.",
+     "fact": "It is the world’s longest railway tunnel and the first flat, low-level route through the Alps."
+    }
+   }
+  },
+  {
+   "code": "geo.kathmandu_valley",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "valleys"
+   ],
+   "source": "wikipedia",
+   "object": "kathmandu_valley",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Kathmandu_Valley",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Kathmandu%2C_Nepal.JPG/500px-Kathmandu%2C_Nepal.JPG",
+    "attribution": "ISS Expedition 25 crew, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kathmandu,_Nepal.JPG"
+   },
+   "text": {
+    "en": {
+     "title": "Kathmandu Valley",
+     "summary": "A bowl-shaped valley in the Himalayas of Nepal.",
+     "fact": "It is home to Nepal’s capital, Kathmandu."
+    }
+   }
+  },
+  {
+   "code": "geo.sahara",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "deserts_forests",
+    "climate_zones"
+   ],
+   "source": "wikipedia",
+   "object": "sahara",
+   "reference": "https://en.wikipedia.org/wiki/Sahara",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Sahara_real_color.jpg/500px-Sahara_real_color.jpg",
+    "attribution": "Project Apollo Archive, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Sahara",
+     "summary": "The largest hot desert in the world.",
+     "fact": "In the Köppen climate classification its climate is BWh: B for dry, W for desert and h for hot."
+    }
+   }
+  },
+  {
+   "code": "geo.sahel",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "natural_regions"
+   ],
+   "source": "wikipedia",
+   "object": "sahel",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Sahel",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Mud_Mosque_-_Bani_-_Sahel_Region_-_Burkina_Faso_-_02.jpg/500px-Mud_Mosque_-_Bani_-_Sahel_Region_-_Burkina_Faso_-_02.jpg",
+    "attribution": "Adam Jones, Ph.D., via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mud_Mosque_-_Bani_-_Sahel_Region_-_Burkina_Faso_-_02.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Sahel",
+     "summary": "A transition zone between the Sahara to the north and the more humid Sudanian savannas to the south."
+    }
+   }
+  },
+  {
+   "code": "geo.atacama_desert",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "deserts_forests"
+   ],
+   "source": "wikipedia",
+   "object": "atacama_desert",
+   "reference": "https://en.wikipedia.org/wiki/Atacama_Desert",
+   "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Atacama.png",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Atacama.png"
+   },
+   "text": {
+    "en": {
+     "title": "Atacama Desert",
+     "summary": "A desert in northern Chile.",
+     "fact": "It is the driest non-polar desert in the world."
+    }
+   }
+  },
+  {
+   "code": "geo.gobi_desert",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "deserts_forests"
+   ],
+   "source": "wikipedia",
+   "object": "gobi_desert",
+   "reference": "https://en.wikipedia.org/wiki/Gobi_Desert",
+   "text": {
+    "en": {
+     "title": "Gobi Desert",
+     "summary": "A large cold desert in southern Mongolia and northern China."
+    }
+   }
+  },
+  {
+   "code": "geo.amazon_rainforest",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "deserts_forests"
+   ],
+   "source": "wikipedia",
+   "object": "amazon_rainforest",
+   "reference": "https://en.wikipedia.org/wiki/Amazon_rainforest",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Amazon17_%285641020319%29.jpg/500px-Amazon17_%285641020319%29.jpg",
+    "attribution": "CIAT, via Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Amazon rainforest",
+     "summary": "A rainforest in South America, shared mainly by Brazil, Peru and Colombia.",
+     "fact": "About 60% of it is in Brazil, followed by Peru (13%) and Colombia (10%)."
+    }
+   }
+  },
+  {
+   "code": "geo.jwaneng_mine",
+   "category": "resources",
+   "type": "place",
+   "topics": [
+    "diamonds"
+   ],
+   "source": "wikipedia",
+   "object": "jwaneng_mine",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Jwaneng_diamond_mine",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Jwaneng_Open_Mine.jpg/500px-Jwaneng_Open_Mine.jpg",
+    "attribution": "Cretep, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jwaneng_Open_Mine.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Jwaneng",
+     "summary": "A diamond mine in Botswana.",
+     "fact": "It is the richest diamond mine in the world."
+    }
+   }
+  },
+  {
+   "code": "geo.witwatersrand",
+   "category": "resources",
+   "type": "place",
+   "topics": [
+    "gold"
+   ],
+   "source": "wikipedia",
+   "object": "witwatersrand",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Witwatersrand",
+   "text": {
+    "en": {
+     "title": "Witwatersrand",
+     "summary": "A source of gold in South Africa.",
+     "fact": "South Africa’s currency, the rand, introduced in 1961, takes its name from the Witwatersrand."
+    }
+   }
+  },
+  {
+   "code": "geo.salar_de_atacama",
+   "category": "resources",
+   "type": "place",
+   "topics": [
+    "lithium"
+   ],
+   "source": "wikipedia",
+   "object": "salar_de_atacama",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Salar_de_Atacama",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Salar_de_Atacama.jpg/500px-Salar_de_Atacama.jpg",
+    "attribution": "Francesco Mocellin, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Salar_de_Atacama.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Salar de Atacama",
+     "summary": "A source of lithium in Chile.",
+     "fact": "Since the 2000s it has become a major hub for extracting lithium from its brines."
+    }
+   }
+  },
+  {
+   "code": "geo.ghawar_field",
+   "category": "resources",
+   "type": "place",
+   "topics": [
+    "oil"
+   ],
+   "source": "wikipedia",
+   "object": "ghawar_field",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Ghawar_Field",
+   "text": {
+    "en": {
+     "title": "Ghawar",
+     "summary": "An oil field in Saudi Arabia’s Eastern Province, about 280 km long.",
+     "fact": "It is the largest conventional oil field in the world."
+    }
+   }
+  },
+  {
+   "code": "geo.mir_mine",
+   "category": "resources",
+   "type": "place",
+   "topics": [
+    "diamonds"
+   ],
+   "source": "wikipedia",
+   "object": "mir_mine",
+   "difficulty": 3,
+   "reference": "https://en.wikipedia.org/wiki/Mir_mine",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/%D0%A0%D1%83%D0%B4%D0%BD%D0%B8%D0%BA_%22%D0%9C%D0%B8%D1%80%22_%D1%81%D0%BF%D1%83%D1%81%D1%82%D1%8F_5_%D0%BB%D0%B5%D1%82_%D0%BF%D0%BE%D1%81%D0%BB%D0%B5_%D0%B7%D0%B0%D1%82%D0%BE%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F%2C_%D0%B3._%D0%9C%D0%B8%D1%80%D0%BD%D1%8B%D0%B9%2C_%D0%A0%D0%B5%D1%81%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D0%BA%D0%B0_%D0%A1%D0%B0%D1%85%D0%B0_%28%D0%AF%D0%BA%D1%83%D1%82%D0%B8%D1%8F%29.jpg/500px-%D0%A0%D1%83%D0%B4%D0%BD%D0%B8%D0%BA_%22%D0%9C%D0%B8%D1%80%22_%D1%81%D0%BF%D1%83%D1%81%D1%82%D1%8F_5_%D0%BB%D0%B5%D1%82_%D0%BF%D0%BE%D1%81%D0%BB%D0%B5_%D0%B7%D0%B0%D1%82%D0%BE%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F%2C_%D0%B3._%D0%9C%D0%B8%D1%80%D0%BD%D1%8B%D0%B9%2C_%D0%A0%D0%B5%D1%81%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D0%BA%D0%B0_%D0%A1%D0%B0%D1%85%D0%B0_%28%D0%AF%D0%BA%D1%83%D1%82%D0%B8%D1%8F%29.jpg",
+    "attribution": "Yanaudanenko, via Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D0%A0%D1%83%D0%B4%D0%BD%D0%B8%D0%BA_%22%D0%9C%D0%B8%D1%80%22_%D1%81%D0%BF%D1%83%D1%81%D1%82%D1%8F_5_%D0%BB%D0%B5%D1%82_%D0%BF%D0%BE%D1%81%D0%BB%D0%B5_%D0%B7%D0%B0%D1%82%D0%BE%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F,_%D0%B3._%D0%9C%D0%B8%D1%80%D0%BD%D1%8B%D0%B9,_%D0%A0%D0%B5%D1%81%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D0%BA%D0%B0_%D0%A1%D0%B0%D1%85%D0%B0_(%D0%AF%D0%BA%D1%83%D1%82%D0%B8%D1%8F).jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mir mine",
+     "summary": "A diamond mine in Mirny, in Russia’s Sakha Republic in eastern Siberia."
+    }
+   }
+  },
+  {
+   "code": "geo.danube",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers"
+   ],
+   "source": "wikipedia",
+   "object": "danube",
+   "reference": "https://en.wikipedia.org/wiki/Danube",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/View_from_Gell%C3%A9rt_Hill_to_the_Danube%2C_Hungary_-_Budapest_%2828493220635%29.jpg/500px-View_from_Gell%C3%A9rt_Hill_to_the_Danube%2C_Hungary_-_Budapest_%2828493220635%29.jpg",
+    "attribution": "Visions of Domino, via Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_from_Gell%C3%A9rt_Hill_to_the_Danube,_Hungary_-_Budapest_(28493220635).jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Danube",
+     "summary": "Starts at Donaueschingen in Germany and runs about 2,850 km to the Black Sea.",
+     "fact": "It passes four capital cities: Vienna, Bratislava, Budapest and Belgrade."
+    }
+   }
+  },
+  {
+   "code": "geo.amazon",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers"
+   ],
+   "source": "wikipedia",
+   "object": "amazon",
+   "reference": "https://en.wikipedia.org/wiki/Amazon_River",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Amazon_River_ESA387332.jpg/500px-Amazon_River_ESA387332.jpg",
+    "attribution": "European Space Agency, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0 igo",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amazon_River_ESA387332.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Amazon",
+     "summary": "Rises in the Andes of Peru, passes through Colombia and crosses Brazil to the Atlantic Ocean.",
+     "fact": "It is the largest river in the world by discharge volume."
+    }
+   }
+  },
+  {
+   "code": "geo.congo_river",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers"
+   ],
+   "source": "wikipedia",
+   "object": "congo_river",
+   "reference": "https://en.wikipedia.org/wiki/Congo_River",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Aerial_view_of_the_Congo_River_near_Kisangani.jpg/500px-Aerial_view_of_the_Congo_River_near_Kisangani.jpg",
+    "attribution": "MONUSCO/Myriam Asmani, via Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Congo_River_near_Kisangani.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Congo",
+     "summary": "A river that flows to the Atlantic Ocean.",
+     "fact": "It is the deepest recorded river, at about 220 m, and it crosses the equator twice."
+    }
+   }
+  },
+  {
+   "code": "geo.volga",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers"
+   ],
+   "source": "wikipedia",
+   "object": "volga",
+   "reference": "https://en.wikipedia.org/wiki/Volga",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Yaroslavl._Volga_River._Cathedral_of_the_Dormition_P5212700_2200.jpg/500px-Yaroslavl._Volga_River._Cathedral_of_the_Dormition_P5212700_2200.jpg",
+    "attribution": "Alexxx1979, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yaroslavl._Volga_River._Cathedral_of_the_Dormition_P5212700_2200.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Volga",
+     "summary": "Flows entirely through Russia and ends in the Caspian Sea.",
+     "fact": "It is the longest river in Europe."
+    }
+   }
+  },
+  {
+   "code": "geo.yangtze",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers"
+   ],
+   "source": "wikipedia",
+   "object": "yangtze",
+   "reference": "https://en.wikipedia.org/wiki/Yangtze",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Dusk_on_the_Yangtze_River.jpg/500px-Dusk_on_the_Yangtze_River.jpg",
+    "attribution": "Andrew Hitchcock, via Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dusk_on_the_Yangtze_River.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Yangtze",
+     "summary": "Crosses China from the Tibetan Plateau to the East China Sea at Shanghai.",
+     "fact": "It is the longest river of China and the third-longest river in the world."
+    }
+   }
+  },
+  {
+   "code": "geo.nile",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers",
+    "river_basins"
+   ],
+   "source": "wikipedia",
+   "object": "nile",
+   "reference": "https://en.wikipedia.org/wiki/Nile",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Beautiful_nature_along_Nile_River_01.jpg/500px-Beautiful_nature_along_Nile_River_01.jpg",
+    "attribution": "Fiktube, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beautiful_nature_along_Nile_River_01.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Nile",
+     "summary": "Flows north from Lake Victoria through Sudan and Egypt to the Mediterranean Sea.",
+     "fact": "Its basin is shared by 11 countries."
+    }
+   }
+  },
+  {
+   "code": "geo.mekong",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "rivers"
+   ],
+   "source": "wikipedia",
+   "object": "mekong",
+   "reference": "https://en.wikipedia.org/wiki/Mekong",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Mekong-River-Near-Luang-Prabang.jpg/500px-Mekong-River-Near-Luang-Prabang.jpg",
+    "attribution": "Bjørn Christian Tørrissen, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mekong-River-Near-Luang-Prabang.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Mekong",
+     "summary": "Flows from the Tibetan Plateau through China, Myanmar, Laos, Thailand, Cambodia and Vietnam to the South China Sea."
+    }
+   }
+  },
+  {
+   "code": "geo.pacific_ocean",
+   "category": "oceans",
+   "type": "place",
+   "topics": [
+    "oceans"
+   ],
+   "source": "wikipedia",
+   "object": "pacific_ocean",
+   "reference": "https://en.wikipedia.org/wiki/Pacific_Ocean",
+   "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Pacific_Ocean_-_en.png",
+    "attribution": "CIA World Factbook, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pacific_Ocean_-_en.png"
+   },
+   "text": {
+    "en": {
+     "title": "Pacific Ocean",
+     "summary": "The largest and deepest of Earth’s five oceanic divisions.",
+     "fact": "Its deepest point, the Challenger Deep in the Mariana Trench, lies roughly 11,000 m below sea level."
+    }
+   }
+  },
+  {
+   "code": "geo.dead_sea",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "questions": [
+    "hydro.dead_sea.lowest",
+    "hydro.dead_sea.salt"
+   ],
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Dead_Sea",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Dead_Sea_beach_00.JPG/500px-Dead_Sea_beach_00.JPG",
+    "attribution": "لا روسا, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dead_Sea_beach_00.JPG"
+   },
+   "text": {
+    "en": {
+     "title": "Dead Sea",
+     "summary": "A landlocked salt lake with a salinity of about 34%.",
+     "fact": "Its surface lies about 440 m below sea level, so its shores are the lowest land on Earth."
+    }
+   }
+  },
+  {
+   "code": "geo.gulf_stream",
+   "category": "oceans",
+   "type": "concept",
+   "topics": [
+    "oceans"
+   ],
+   "source": "wikipedia",
+   "objects": [
+    "gulf_of_mexico"
+   ],
+   "questions": [
+    "hydro.current.gulf_stream.warm",
+    "hydro.current.gulf_stream.origin",
+    "hydro.current.north_atlantic",
+    "hydro.current.oceans"
+   ],
+   "reference": "https://en.wikipedia.org/wiki/Gulf_Stream",
+   "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/19/Golfstrom.jpg",
+    "attribution": "User Sommerstoffel on de.wikipedia, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golfstrom.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Gulf Stream",
+     "summary": "A warm, swift Atlantic current that starts in the Gulf of Mexico.",
+     "fact": "It flows up the US east coast and heads towards northwest Europe as the North Atlantic Current."
+    }
+   }
+  },
+  {
+   "code": "geo.antarctic_circumpolar_current",
+   "category": "oceans",
+   "type": "concept",
+   "topics": [
+    "oceans"
+   ],
+   "source": "wikipedia",
+   "questions": [
+    "hydro.current.acc.largest",
+    "hydro.current.acc.direction",
+    "hydro.current.oceans"
+   ],
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Antarctic_Circumpolar_Current",
+   "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Antarctic_Circumpolar_Current.png",
+    "attribution": "NASA, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Antarctic_Circumpolar_Current.png"
+   },
+   "text": {
+    "en": {
+     "title": "Antarctic Circumpolar Current",
+     "summary": "The dominant current of the Southern Ocean, flowing from west to east around Antarctica.",
+     "fact": "It carries about 137 million m³ of water per second, which makes it the largest ocean current."
+    }
+   }
+  },
+  {
+   "code": "geo.humboldt_current",
+   "category": "oceans",
+   "type": "concept",
+   "topics": [
+    "oceans"
+   ],
+   "source": "wikipedia",
+   "questions": [
+    "hydro.current.humboldt.coast",
+    "hydro.current.cold"
+   ],
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Humboldt_Current",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Humboldt_current.jpg/500px-Humboldt_current.jpg",
+    "attribution": "Unknown author, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Humboldt_current.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Humboldt Current",
+     "summary": "A cold, low-salinity current that flows north along the western coast of South America."
+    }
+   }
+  },
+  {
+   "code": "geo.sargasso_sea",
+   "category": "oceans",
+   "type": "place",
+   "topics": [
+    "seas"
+   ],
+   "source": "wikipedia",
+   "objects": [
+    "atlantic_ocean"
+   ],
+   "questions": [
+    "hydro.sea.sargasso"
+   ],
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Sargasso_Sea",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Sargasso_2.svg/500px-Sargasso_2.svg.png",
+    "attribution": "López Miranda JL et al., via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sargasso_2.svg"
+   },
+   "text": {
+    "en": {
+     "title": "Sargasso Sea",
+     "summary": "A region of the Atlantic Ocean bounded by four ocean currents instead of coasts.",
+     "fact": "It is the only named sea without land boundaries."
+    }
+   }
+  },
+  {
+   "code": "geo.baltic_sea",
+   "category": "oceans",
+   "type": "place",
+   "topics": [
+    "seas"
+   ],
+   "source": "wikipedia",
+   "questions": [
+    "hydro.sea.baltic.brackish",
+    "hydro.canal.kiel"
+   ],
+   "reference": "https://en.wikipedia.org/wiki/Baltic_Sea",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/The_Baltic_Sea.png/500px-The_Baltic_Sea.png",
+    "attribution": "Gabriel Ziegler, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Baltic_Sea.png"
+   },
+   "text": {
+    "en": {
+     "title": "Baltic Sea",
+     "summary": "Linked to the North Sea by the 98 km Kiel Canal across northern Germany.",
+     "fact": "It is the world’s largest brackish water basin."
+    }
+   }
+  },
+  {
+   "code": "geo.aral_sea",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "countries": [
+    "Kazakhstan",
+    "Uzbekistan"
+   ],
+   "questions": [
+    "hydro.lake.aral.countries"
+   ],
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Aral_Sea",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Aral_Sea_1964_vs._August_25%2C_2026.png/500px-Aral_Sea_1964_vs._August_25%2C_2026.png",
+    "attribution": "NASA; collage by Dylan240, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aral_Sea_1964_vs._August_25,_2026.png"
+   },
+   "text": {
+    "en": {
+     "title": "Aral Sea",
+     "summary": "A lake that lay between Kazakhstan to the north and Uzbekistan to the south.",
+     "fact": "It began shrinking in the 1950s and had largely turned into desert by 2007."
+    }
+   }
+  },
+  {
+   "code": "geo.lake_chad",
+   "category": "nature",
+   "type": "place",
+   "topics": [
+    "lakes"
+   ],
+   "source": "wikipedia",
+   "object": "lake_chad",
+   "difficulty": 2,
+   "reference": "https://en.wikipedia.org/wiki/Lake_Chad",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Lake_Chad_%28MODIS_2018-06-07%29.jpg/500px-Lake_Chad_%28MODIS_2018-06-07%29.jpg",
+    "attribution": "Jeff Schmaltz, MODIS Land Rapid Response Team, NASA GSFC, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lake_Chad_(MODIS_2018-06-07).jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Lake Chad",
+     "summary": "A lake at the junction of Nigeria, Niger, Chad and Cameroon.",
+     "fact": "Its open water shrank from 25,000 km² in 1960 to about 2,000 km² in 1980."
+    }
+   }
+  },
+  {
+   "code": "geo.koppen_bwh",
+   "category": "climate",
+   "type": "concept",
+   "topics": [
+    "climate_zones"
+   ],
+   "source": "wikipedia",
+   "objects": [
+    "sahara"
+   ],
+   "questions": [
+    "master.climate.koppen_bwh"
+   ],
+   "difficulty": 3,
+   "reference": "https://en.wikipedia.org/wiki/Desert_climate",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/BW_climate.png/500px-BW_climate.png",
+    "attribution": "Maulucioni, based on a previous work by Beck, H.E. et al. 2018, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BW_climate.png"
+   },
+   "text": {
+    "en": {
+     "title": "Hot desert climate (BWh)",
+     "summary": "In the Köppen climate classification, BWh is the hot desert climate: B means dry, W desert and h hot.",
+     "fact": "It is the most extensive Köppen climate type."
+    }
+   }
+  },
+  {
+   "code": "res.copper",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "copper"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "copper",
+   "countries": [
+    "Chile",
+    "DR Congo",
+    "Peru",
+    "China"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/NatCopper.jpg/500px-NatCopper.jpg",
+    "attribution": "Jonathan Zander (Digon3); derivative work: Materialscientist, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:NatCopper.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Copper: the biggest producers",
+     "summary": "Chile mined about 5.5 million tonnes of copper in 2024, nearly a quarter of the world total (mine production).",
+     "fact": "DR Congo (2.99 million t) and Peru (2.74 million t) came second and third in 2024; China (1.84 million t) was fourth."
+    }
+   }
+  },
+  {
+   "code": "res.cobalt",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "cobalt"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "cobalt",
+   "countries": [
+    "DR Congo"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "text": {
+    "en": {
+     "title": "Cobalt: the biggest producer",
+     "summary": "DR Congo mined an estimated 226,000 t of cobalt in 2024, about 75% of the world total (mine production).",
+     "fact": "Cobalt’s leading use worldwide is in lithium-ion batteries."
+    }
+   }
+  },
+  {
+   "code": "res.lithium",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "lithium"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "lithium",
+   "countries": [
+    "Australia",
+    "Chile",
+    "China",
+    "Argentina"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Purified_lithium_in_an_ampoule_under_argon%2C_dark_background.png/500px-Purified_lithium_in_an_ampoule_under_argon%2C_dark_background.png",
+    "attribution": "AdvancedTinkering, via Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Purified_lithium_in_an_ampoule_under_argon,_dark_background.png"
+   },
+   "text": {
+    "en": {
+     "title": "Lithium: production, reserves and resources",
+     "summary": "Australia mined an estimated 82,700 t of lithium in 2024 (mine production), ahead of Chile (48,900 t) and China (41,400 t).",
+     "fact": "Leading in production is not leading in reserves: Chile has the largest lithium reserves (9.2 million t) and Argentina the largest identified resources (28 million t)."
+    }
+   }
+  },
+  {
+   "code": "res.gold",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "gold"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "gold",
+   "countries": [
+    "China",
+    "Russia",
+    "Australia"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Gold-crystals.jpg/500px-Gold-crystals.jpg",
+    "attribution": "Alchemist-hp, via Wikimedia Commons",
+    "license": "CC BY-SA 3.0 de",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gold-crystals.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Gold: production and reserves",
+     "summary": "China mined 377 t of gold in 2024 (mine production), ahead of Russia (about 310 t) and Australia (284 t).",
+     "fact": "Australia has the largest gold reserves, about 13,000 t, just ahead of Russia (12,000 t). China mines the most but has smaller reserves."
+    }
+   }
+  },
+  {
+   "code": "res.iron_ore",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "iron_ore"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "iron_ore",
+   "countries": [
+    "Australia",
+    "Brazil"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/HematitaEZ.jpg/500px-HematitaEZ.jpg",
+    "attribution": "Eurico Zimbres, via Wikimedia Commons",
+    "license": "CC BY-SA 2.0 br",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:HematitaEZ.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Iron ore: the biggest producer",
+     "summary": "Australia produced about 982 million t of usable iron ore in 2024 (mine production).",
+     "fact": "That is more than twice as much as Brazil."
+    }
+   }
+  },
+  {
+   "code": "res.nickel",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "other_minerals"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "nickel",
+   "countries": [
+    "Indonesia"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "text": {
+    "en": {
+     "title": "Nickel: the biggest producer",
+     "summary": "Indonesia mined about 2.31 million t of nickel in 2024 (mine production).",
+     "fact": "That is more than half of the world total."
+    }
+   }
+  },
+  {
+   "code": "res.rare_earths",
+   "category": "resources",
+   "type": "statistic",
+   "topics": [
+    "other_minerals"
+   ],
+   "source": "usgs_mcs_2026",
+   "object": "rare_earths",
+   "countries": [
+    "China",
+    "United States"
+   ],
+   "statistic": {
+    "metric": "mine_production",
+    "year": 2024
+   },
+   "reference": "https://pubs.usgs.gov/periodicals/mcs2026/",
+   "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/RareEarthOreUSGOV.jpg/500px-RareEarthOreUSGOV.jpg",
+    "attribution": "Unknown author, via Wikimedia Commons",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:RareEarthOreUSGOV.jpg"
+   },
+   "text": {
+    "en": {
+     "title": "Rare earths: the biggest producer",
+     "summary": "China produced an estimated 270,000 t of rare-earth oxide in 2024 (mine production), about 70% of the world total.",
+     "fact": "The United States was the second-largest producer."
+    }
+   }
+  }
+ ]
+}

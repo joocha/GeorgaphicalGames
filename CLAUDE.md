@@ -16,7 +16,7 @@ It is a **production application with real players**. Treat every change as a ch
 
 ## Architecture in one paragraph
 
-`index.html` (repo root) is the whole Mini App: a single static HTML file **generated** from `tools/telegram-template.html` by `tools/build-app.js`, with the world map embedded. Map layers (rivers, lakes) are static JSON files in `layers/`, loaded lazily. Nginx serves the static files and proxies `/api/` to the Node.js/Express backend in `backend/` (127.0.0.1:3020, systemd). The backend uses PostgreSQL through plain SQL (`pg`). Prisma owns only the schema and migrations. Geographic knowledge and questions live as reviewed JSON in `backend/content/` and are imported into the database by `npm run content:import`. A transactional outbox (`outbox_events`) is the hand-off point to n8n. `web/index.html` is a separate, older browser game that stays as it is.
+`index.html` (repo root) is the whole Mini App: a single static HTML file **generated** from `tools/telegram-template.html` by `tools/build-app.js`, with the world map embedded. Map layers (rivers, lakes) are static JSON files in `layers/`, loaded lazily. Nginx serves the static files and proxies `/api/` to the Node.js/Express backend in `backend/` (127.0.0.1:3020, systemd). The backend uses PostgreSQL through plain SQL (`pg`). Prisma owns only the schema and migrations. Geographic knowledge and questions live as reviewed JSON in `backend/content/` and are imported into the database by `npm run content:import`. A transactional outbox (`outbox_events`) is the hand-off point to n8n. After each answered round, every game shows Discoveries through one shared engine and endpoint (`POST /api/discoveries`); a new game, level, round, question type or subject follows the integration checklist in `docs/DISCOVERY_SYSTEM.md` instead of building its own. `web/index.html` is a separate, older browser game that stays as it is.
 
 ## Read before you change anything
 
@@ -26,6 +26,7 @@ It is a **production application with real players**. Treat every change as a ch
    - Gameplay and levels: `docs/GAME_DESIGN.md`
    - Points and unlocking: `docs/SCORING_AND_PROGRESSION.md`
    - Questions: `docs/QUESTION_ENGINE.md`
+   - Discoveries after each round (shared by all games): `docs/DISCOVERY_SYSTEM.md`
    - Tables and migrations: `docs/DATABASE_SCHEMA.md` (and `backend/docs/database.md` for v1 constraints in detail)
    - Facts, sources and licences: `docs/GEOGRAPHIC_DATA_SOURCES.md`
    - Endpoints: `docs/API_REFERENCE.md`
@@ -54,7 +55,7 @@ Before coding, check whether the request conflicts with a documented decision (t
 - The verified knowledge base (`backend/content/*.json` → `geo_objects`, `geo_object_countries`, `geo_object_links`, `country_resource_stats`) is the source of truth.
 - Never publish an unverified fact. Every fact and question names a source; every statistic names its year and is labelled `mine_production`, `reserves` or `identified_resources`. Never mix them.
 - Do not invent geographic facts in code, content or docs. If you can't verify a fact against a primary or encyclopedic source, don't add it.
-- AI (via n8n) may only write **drafts** (`in_review`). A person approves them with `npm run questions -- approve`. Answer validation never calls AI.
+- AI (via n8n) may only write **drafts** (`in_review`). A person approves them with `npm run questions -- approve` (Discovery items: `npm run discoveries -- approve`). Answer validation never calls AI.
 
 ### Deployment
 - Pushing to `main` **deploys to production** (`.github/workflows/deploy.yml`). Don't push or merge without the owner's explicit request.
@@ -75,6 +76,7 @@ Before coding, check whether the request conflicts with a documented decision (t
 - `test/scoring.test.js`: scoring, multipliers, partial scoring and answer validation (unit).
 - `test/content.test.js`: content validation and fact derivation.
 - `test/levels.test.js`: levels, unlocking, question engine, duplicates, statistics, the internal API and the v1 → v2 upgrade (end to end on PGlite).
+- `test/discovery.test.js`: the Discovery engine, Discovery content, the shared Discovery API for every game, and the v2.3 → v2.4 upgrade.
 
 Add tests with every behavioural change. Also run `npm run content:check` after editing content. For UI changes, rebuild `index.html` and check it in a browser (see `docs/DEVELOPMENT_GUIDE.md`, "Browser check").
 

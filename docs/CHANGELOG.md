@@ -2,6 +2,46 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/). Releases up to v1.4.8 were tagged by commit message only; their entries below are reconstructed from git history.
 
+## [2.4.0] – unreleased (prepared 2026-11-28): Discovery System
+
+A shared Discovery System for every game: after each answered round, a few short, sourced extras related to the round. Purely additive: no change to answering, scoring, multipliers, progression or results.
+
+### New features
+- **Discoveries after every round, in every level** (Level 1 and Levels 2–5). Up to 5 related items (limit 1–7), new ones first, never repeated within a game, never unrelated "filler". Items with a real location appear as purple diamonds on the map; all appear as "✦ Discover" chips under Next. A sheet shows image, description, "Did you know?" fact, source, image credit, "📍 Show on map" and "Read more ↗" (Telegram `openLink`).
+- **One shared engine** (`backend/src/engine/discovery.js`, pure) and **service** (`backend/src/services/discovery.js`) behind **one endpoint** (`POST /api/discoveries`) and **one client module** (`Discovery` in the template, `makeMap().discover()`). Games only describe the round; Levels 2–5 don't even do that (the server derives it from the answered question).
+- **Content**: `backend/content/discovery/geography.json`, 59 verified items (35 on the map, 24 cards; 53 with freely licensed Wikimedia Commons images), restating only facts already verified in the knowledge base. Validated by `content:check`, imported by `content:import`.
+- **History** per player and item (`discovery_views`): what was shown and opened, used to vary selections.
+- **AI drafts**: `POST /api/internal/discovery-drafts` (validated, `in_review`, never shown) and `npm run discoveries -- list|show|approve|reject`.
+- **Localization model**: a translation table with fallback (exact → base language → English → any); category labels in the engine.
+- **New-game support**: a game mode declares `config.discovery.subject` (or `enabled: false`); tested with a hypothetical chemistry game.
+
+### Changes
+- `makeMap()`: a Discovery marker layer (under the game's own markers and labels), `discover()`, `clearDiscover()`, `focusPoint()`; `clear()` also clears Discovery markers. Pan, pinch, wheel and taps behave as before.
+- Telegram Back closes an open Discovery sheet first; any screen change closes it.
+- `content/build.js` and `import.js` handle `content/discovery/`; `content:check` prints the Discovery count.
+- New environment switch `DISCOVERY_ENABLED` (default on). New npm script `discoveries`.
+- New docs: [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md) (architecture, algorithm, content rules, localization, integration guide for new games, levels, rounds, question types and subjects). Updated: API reference, database schema, architecture, game design, question engine, data sources, development guide, roadmap, `CLAUDE.md`, READMEs.
+- **Public documentation 2.4.0** (draft, `docs-site/versions/v2.4.0/`): generated with `docs generate`, every flagged page reviewed against the code; new page **Discoveries** (`discoveries.md`, optional in `navigation.json`, so 2.3.0 is unchanged); updated Introduction, Game Overview (flow, glossary), Game Rules, Scoring, Levels, Game Features, FAQ, User Statistics, Privacy and Security (Discovery history, pictures from Wikimedia Commons, links outside the game), What's New. Not frozen: freeze with the deploy date.
+- `docs-site/tools/test/docs.test.js`: fixtures now truncate their copy of the docs to the 2.3.0 baseline. They assumed 2.3.0 was the newest version and failed as soon as a real 2.4.0 existed.
+
+### Database / API changes
+- Migration `20261128000000_v2_4_discovery` (**purely additive**): `discovery_items`, `discovery_item_translations`, `discovery_views`, indexes (4 GIN), foreign keys, CHECKs (location valid or absent, images attributed and licensed, https URLs, verified ⇒ reviewed, code formats). No existing table changes.
+- New endpoints: `POST /api/discoveries`, `POST /api/discoveries/:id/open`, `POST /api/internal/discovery-drafts`. No existing response changed (the answer response is asserted key-for-key in the tests).
+
+### Tests
+`cd backend && npm test`: **111 passing** (78 existing, unchanged, + 33 in `test/discovery.test.js`). `npm run content:check`: OK (59 Discovery items). Schema drift: `prisma migrate diff` from a PGlite database migrated with all migrations to `schema.prisma` is empty. Rollback SQL tested on PGlite. Browser check (Chromium via Playwright, 390×844 touch and 1280×860 desktop, local API on PGlite with seed content, Telegram stub with signed `initData`): **51/51**: a full Level 1 game and a full Level 2 game played through the UI. Checked: score after every round equals the server's (Discovery never changes points), the saved results match, one chip per item and one marker per map item, Discovery row below Next, the next round starts clean, chip and marker open the sheet, "Read more" goes through `Telegram.openLink`, Telegram Back / tap outside / Escape close the sheet, a marker tap isn't a country tap, wheel zoom works and a drag starting on a marker pans without opening, markers ~18×22 px with a ≥ 40 px touch target at every zoom on phone and desktop, image loads, broken image falls back to an icon, Discovery API failure leaves the game unchanged, no page errors. `cd docs-site && npm test`: 11 passing; `docs validate --strict`, `build`, `validate-dist`: OK. Docs browser check (390×844 and 1280×860): the Discoveries page and all its links and anchors resolve, 2.4.0 navigation lists it, 2.3.0 navigation doesn't, raw Markdown and AI index include it, no horizontal overflow, no page errors.
+
+### Deployment
+Manual: `pg_dump`, `npm run db:migrate:deploy` (safe while v2.3.0 runs), `npm run content:import`, then merge. Freeze the 2.4.0 documentation with the deploy date before merging. Steps: [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#v240-deployment-manual-steps-in-this-order).
+
+### Known issues
+- English only (the data model and fallback for other languages are ready).
+- Rivers and other line/area objects are shown as cards; highlighting their geometry from a Discovery is not implemented.
+- The Web Game (`web/index.html`) is not integrated.
+- Images are loaded from Wikimedia's servers when a sheet opens.
+- The seed items were written with AI assistance from verified facts: a human spot-check is recommended before import to production.
+- Not yet checked on physical iOS/Android devices or inside the real Telegram client.
+
 ## [Unreleased] – Public documentation platform (app version stays 2.3.0)
 
 Documentation, tooling and deploy integration only. No change to the game, the API, the database, scoring or content, so the app version is not bumped ([VERSIONING.md](VERSIONING.md)).

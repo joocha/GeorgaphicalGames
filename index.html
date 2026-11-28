@@ -150,6 +150,33 @@ h1{margin:2px 0 6px;font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .src{color:var(--hint);font-size:11px;margin:0}
 .bottom{max-height:62%;overflow-y:auto}
 .unlocked{background:color-mix(in srgb,var(--good) 16%,var(--bg2));border-radius:12px;padding:10px;font-weight:700}
+
+/* ===== v2.4: Discovery (all games) ===== */
+:root{--disc:#8b5cf6} /* Discovery markers and chips: unlike any game colour */
+.map .disc g{cursor:pointer;outline:none}
+.map .disc .dh{fill:transparent;pointer-events:all}
+.map .disc .dm{fill:var(--disc);stroke:var(--bg);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.map .disc g:focus-visible .dm,.map .disc g.on .dm{fill:var(--hl)}
+.drow{display:flex;flex-direction:column;gap:6px}
+.dchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.dchips::-webkit-scrollbar{display:none}
+.dchip{flex:0 0 auto;background:color-mix(in srgb,var(--disc) 15%,var(--bg2));border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;white-space:nowrap;max-width:72vw;overflow:hidden;text-overflow:ellipsis}
+.dchip:active{opacity:.8}
+.dback{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.dsheet{position:relative;background:var(--bg);width:100%;max-width:520px;max-height:86%;overflow-y:auto;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.25);padding-bottom:max(14px,env(safe-area-inset-bottom));user-select:text;overscroll-behavior:contain}
+.dsheet .dx{position:absolute;right:10px;top:10px;z-index:1;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--bg) 85%,transparent);font-size:16px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dimg{position:relative;background:var(--bg2);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:40px;overflow:hidden;border-radius:18px 18px 0 0}
+.dimg.small{aspect-ratio:auto;height:64px;font-size:30px}
+.dimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dbody{padding:12px 16px 4px;display:flex;flex-direction:column;gap:8px}
+.dbody h3{margin:0;font-size:20px;line-height:1.2}
+.dbody p{margin:0;font-size:15px}
+.dcat{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--disc);font-weight:700}
+.dfact{background:color-mix(in srgb,var(--disc) 10%,var(--bg2));border-radius:12px;padding:10px 12px;font-size:14px}
+.dbtns{display:flex;gap:8px;flex-wrap:wrap}
+.dbtns .ghost{width:auto;flex:1;padding:11px 12px;font-size:14px}
+.dcred{background:none;padding:0;text-align:left;color:var(--hint);font-size:11px;text-decoration:underline}
+@media (min-width:700px){.dback{align-items:center}.dsheet{border-radius:18px}}
 </style>
 </head>
 <body>
@@ -333,11 +360,15 @@ function loadLayer(name){return layerCache[name]||(layerCache[name]=fetch(LAYER_
 function makeMap(host,onTap){
   const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
   svg.setAttribute("preserveAspectRatio","xMidYMid meet");
-  svg.innerHTML=`<rect class="sea" x="-3000" y="-2000" width="7000" height="5000"/><g>${PATHS}</g><g class="layers"></g><g class="over"></g>`;
+  svg.innerHTML=`<rect class="sea" x="-3000" y="-2000" width="7000" height="5000"/><g>${PATHS}</g><g class="layers"></g><g class="disc"></g><g class="over"></g>`;
   host.appendChild(svg);
   const els={};svg.querySelectorAll("path.c").forEach(p=>els[p.dataset.n]=p);
-  const over=svg.querySelector(".over"),layersG=svg.querySelector(".layers");let vb=[0,0,1000,500],anim,labels=[],marks=[];
-  const apply=()=>{svg.setAttribute("viewBox",vb.join(" "));labels.forEach(t=>{t.setAttribute("font-size",vb[2]*.045);t.setAttribute("stroke-width",vb[2]*.012);if(t._dy)t.setAttribute("y",t._y+vb[2]*t._dy)});marks.forEach(m=>{m.setAttribute("r",vb[2]*.014);m.setAttribute("stroke-width",vb[2]*.004)})};
+  const over=svg.querySelector(".over"),layersG=svg.querySelector(".layers"),discG=svg.querySelector(".disc");let vb=[0,0,1000,500],anim,labels=[],marks=[],dmarks=[],onDisc=null;
+  const apply=()=>{svg.setAttribute("viewBox",vb.join(" "));labels.forEach(t=>{t.setAttribute("font-size",vb[2]*.045);t.setAttribute("stroke-width",vb[2]*.012);if(t._dy)t.setAttribute("y",t._y+vb[2]*t._dy)});marks.forEach(m=>{m.setAttribute("r",vb[2]*.014);m.setAttribute("stroke-width",vb[2]*.004)});
+    // Discovery markers keep the same size in screen pixels on every device
+    // (≈18×22 px diamond, ≈42 px touch target) at any zoom.
+    if(dmarks.length){const r=svg.getBoundingClientRect(),k=8*Math.max(vb[2]/(r.width||1000),vb[3]/(r.height||500));
+      dmarks.forEach(g=>g.setAttribute("transform",`translate(${g._x} ${g._y}) scale(${k})`))}};
   // Gestures. mode false: tap only. "pinch" (Level 1): two-finger touch pinch
   // only, so one finger still just taps and desktop mouse/wheel behave as
   // before. true (Levels 2-5): drag, pinch and wheel. A gesture never counts as a tap.
@@ -371,6 +402,11 @@ function makeMap(host,onTap){
   svg.addEventListener("wheel",e=>{if(mode!==true)return;e.preventDefault();const[mx,my]=toMap(e.clientX,e.clientY);zoomAt(mx,my,e.deltaY>0?1.18:1/1.18)},{passive:false});
   svg.addEventListener("click",e=>{if(suppress){e.stopPropagation();e.preventDefault()}},true);
   if(onTap)svg.addEventListener("click",e=>{const p=e.target.closest&&e.target.closest("path.c");if(p)onTap(p.dataset.n)});
+  // Discovery markers (v2.4): their own layer, drawn UNDER the game's markers
+  // and labels (which ignore pointer events), so they never hide the answer.
+  // A drag that ends on a marker is suppressed above, like any other tap.
+  svg.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest(".disc g");if(g&&onDisc)onDisc(g.dataset.id)});
+  discG.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest(".disc g");if(g&&onDisc&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onDisc(g.dataset.id)}});
   const layerState={},layerEls={};
   const api={
     view(b,instant){ // fit box to the element's own aspect ratio
@@ -384,7 +420,7 @@ function makeMap(host,onTap){
     fit(names,pad=1.25,minW=120){let b=[1e9,1e9,-1e9,-1e9];names.forEach(n=>{const c=byName[n].b;b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[2]),Math.max(b[3],c[3])]});
       const w=Math.max((b[2]-b[0])*pad,minW),h=Math.max((b[3]-b[1])*pad,minW/2),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;api.view([cx-w/2,cy-h/2,cx+w/2,cy+h/2])},
     world(i){api.view([0,20,1000,420],i)},
-    clear(){Object.values(els).forEach(p=>p.setAttribute("class","c"));over.innerHTML="";labels=[];marks=[];
+    clear(){Object.values(els).forEach(p=>p.setAttribute("class","c"));over.innerHTML="";labels=[];marks=[];api.clearDiscover();
       layersG.querySelectorAll("path.fx").forEach(p=>p.setAttribute("class",""));Object.keys(layerState).forEach(n=>api.showLayer(n,layerState[n].user))},
     paint(ns,cls){ns.forEach(n=>{const p=els[n];if(p){p.classList.add(cls);p.parentNode.appendChild(p)}})},
     unpaint(n,cls){const p=els[n];if(p)p.classList.remove(cls)},
@@ -399,6 +435,13 @@ function makeMap(host,onTap){
         g.innerHTML=data.map(f=>`<path data-i="${f.i}" d="${f.d}"/>`).join("");layersG.appendChild(g);layerEls[name]=g}}
       if(layerEls[name])layerEls[name].style.display=on?"":"none"},
     layerOn(name){return!!(layerState[name]&&layerState[name].user)},
+    // Discovery: small diamonds at items' map positions; tap → onOpen(id).
+    discover(items,onOpen){api.clearDiscover();onDisc=onOpen;
+      items.forEach(it=>{const g=document.createElementNS(NS,"g");g.dataset.id=it.id;g._x=it.location.x;g._y=it.location.y;
+        g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label","Discover: "+it.title);
+        g.innerHTML=`<circle class="dh" r="2.6"/><path class="dm" d="M0,-1.35L1.1,0L0,1.35L-1.1,0Z"/>`;discG.appendChild(g);dmarks.push(g)});apply()},
+    clearDiscover(){discG.innerHTML="";dmarks=[];onDisc=null},
+    focusPoint(x,y){const w=Math.min(vb[2],160);api.view([x-w/2,y-w/4,x+w/2,y+w/4])},
     async feature(layer,id,cls){await api.showLayer(layer,true);const p=layerEls[layer]&&layerEls[layer].querySelector(`path[data-i="${id}"]`);
       if(p){p.setAttribute("class","fx"+(cls?" "+cls:""));p.parentNode.appendChild(p)}}
   };
@@ -436,15 +479,81 @@ function signedIn(d){mergeBests(d.bests);const n=d.player.profile&&d.player.prof
 $("level").onclick=e=>{const b=e.target.closest("button");if(!b)return;level=b.dataset.l;haptic("tap");
   $("level").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));showBest()};
 function spotlight(){const n=EASY[rnd(EASY.length)];startMap.clear();startMap.paint([n],"hl");startMap.fit([n,...nearest(n,6)],1.3,220);startMap.label(n)}
-function show(id){["sAuth","sHome","sStart","sIntro","sGame","sResult"].forEach(s=>$(s).hidden=s!==id);
+function show(id){Discovery.clear();["sAuth","sHome","sStart","sIntro","sGame","sResult"].forEach(s=>$(s).hidden=s!==id);
   if(id!=="sStart")clearInterval(spotT);
   if(inTG){try{id==="sHome"||id==="sAuth"?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}}
-if(inTG){try{tg.BackButton.onClick(()=>{haptic("tap");leaveGame();leaveEngine();goHome()})}catch(e){}}
+if(inTG){try{tg.BackButton.onClick(()=>{haptic("tap");if(Discovery.close())return;leaveGame();leaveEngine();goHome()})}catch(e){}}
 // Level 1 introduction: the original Atlas Quest start screen.
 function goStart(){
   if(mustSignIn&&auth.state!=="authenticated"){gate(auth.state==="expired"?"expired":"failed");return}
   show("sStart");spotlight();clearInterval(spotT);spotT=setInterval(spotlight,2500);showBest()}
 $("play").onclick=()=>{haptic("tap");startGame()};
+
+/* ===== DISCOVERY (v2.4, shared by every game) =====
+   After a round has been answered, a game calls
+     Discovery.show({sessionId, round, context, map, host})
+   - question-engine games: {sessionId, round}; the server works out what the
+     round was about from the answered question.
+   - client-run games (Level 1): also `context` ({countries, objects, topics}).
+   The server picks a few related items (2-7, default 5) the player hasn't
+   seen recently. Items with a real location become small diamonds on `map`;
+   every item also gets a chip in `host`. Tapping either opens a sheet.
+   Discovery never changes points, answers or the round flow, and any error
+   is ignored: the game simply continues without it. */
+const DISCOVERY=true; // client switch; the server also has DISCOVERY_ENABLED
+const Discovery=(()=>{
+  let seq=0,items=[],map=null,sheet=null,back=null;
+  const openLink=u=>{try{if(inTG&&tg.openLink)tg.openLink(u);else window.open(u,"_blank","noopener")}catch(e){}};
+  function clear(){seq++;items=[];close()}
+  async function show({sessionId,round,context,map:m,host}){
+    const my=++seq;
+    if(!DISCOVERY||!online()||!host)return;
+    let d;
+    try{d=await api("POST","/discoveries",{...(sessionId?{sessionId}:{}),...(round!=null?{round}:{}),...(context?{context}:{})})}
+    catch(e){console.warn("discovery:",e.message);return}
+    if(my!==seq||!host.isConnected||!d||!Array.isArray(d.items)||!d.items.length)return;
+    items=d.items;map=m||null;
+    if(map)map.discover(items.filter(i=>i.presentation==="map"&&i.location),open);
+    const row=document.createElement("div");row.className="drow";
+    row.innerHTML=`<div class="kind">✦ Discover</div><div class="dchips">${items.map(i=>
+      `<button class="dchip" data-id="${esc(i.id)}">${i.presentation==="map"?"📍":"💡"} ${esc(i.title)}</button>`).join("")}</div>`;
+    row.onclick=e=>{const b=e.target.closest(".dchip");if(b)open(b.dataset.id)};
+    host.appendChild(row);
+  }
+  function open(id){
+    const it=items.find(x=>x.id===id);if(!it)return;
+    haptic("tap");close();back=document.activeElement;
+    const icon=it.presentation==="map"?"🗺️":"💡",credit=[it.source&&`Source: ${it.source.name}${it.source.year?`, ${it.source.year}`:""}`].filter(Boolean);
+    sheet=document.createElement("div");sheet.className="dback";
+    sheet.innerHTML=`<div class="dsheet" role="dialog" aria-modal="true" aria-label="${esc(it.title)}">
+      <button class="dx" data-act="close" aria-label="Close">✕</button>
+      <div class="dimg${it.image?"":" small"}"><span aria-hidden="true">${icon}</span>${it.image?`<img alt="${esc(it.image.alt||it.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:""}</div>
+      <div class="dbody">
+        <div class="dcat">${esc(it.categoryLabel||"")}</div>
+        <h3>${esc(it.title)}</h3>
+        ${it.summary?`<p>${esc(it.summary)}</p>`:""}
+        ${it.fact?`<div class="dfact"><b>Did you know?</b> ${esc(it.fact)}</div>`:""}
+        ${it.location||it.referenceUrl?`<div class="dbtns">${it.location&&map?`<button class="ghost" data-act="map">📍 Show on map</button>`:""}${it.referenceUrl?`<button class="ghost" data-act="link">Read more ↗</button>`:""}</div>`:""}
+        ${credit.length?`<p class="src">${esc(credit.join(" · "))}</p>`:""}
+        ${it.image&&it.image.attribution?`<button class="dcred" data-act="img">Image: ${esc(it.image.attribution)}${it.image.license?`, ${esc(it.image.license)}`:""}</button>`:""}
+      </div></div>`;
+    // Lazy, and a broken image just leaves the icon behind.
+    const img=sheet.querySelector("img");if(img){img.onerror=()=>{img.parentNode.classList.add("small");img.remove()};img.src=it.image.url}
+    sheet.onclick=e=>{const a=e.target.closest("[data-act]");
+      if(e.target===sheet||(a&&a.dataset.act==="close")){haptic("tap");close();return}
+      if(!a)return;haptic("tap");
+      if(a.dataset.act==="link")openLink(it.referenceUrl);
+      else if(a.dataset.act==="img"&&it.image.sourceUrl)openLink(it.image.sourceUrl);
+      else if(a.dataset.act==="map"&&map){close();map.focusPoint(it.location.x,it.location.y)}};
+    document.body.appendChild(sheet);sheet.querySelector(".dx").focus();
+    // History only (which items the player opened); never awaited.
+    api("POST",`/discoveries/${encodeURIComponent(id)}/open`).catch(()=>{});
+  }
+  // Returns true if a sheet was open (so Back closes it instead of leaving).
+  function close(){if(!sheet)return false;sheet.remove();sheet=null;try{back&&back.focus&&back.focus()}catch(e){}back=null;return true}
+  addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+  return{show,clear,close};
+})();
 
 /* ===== GAME ===== */
 const gameMap=makeMap($("gameMap"),n=>EG?engineTap(n):tapCountry(n));
@@ -467,7 +576,7 @@ function header(){
   $("pts").textContent=G.score;$("streak").hidden=G.streak<2;$("streak").textContent=`🔥 ${G.streak}`;
 }
 function renderQ(){
-  const q=G.qs[G.i];G.locked=false;header();gameMap.clear();
+  const q=G.qs[G.i];G.locked=false;Discovery.clear();header();gameMap.clear();
   const near=nearest(q.n,level==="easy"?4:6);
   q.region=[q.n,...shuffle(near).slice(0,3+rnd(2))];
   $("gameMap").classList.toggle("tap",q.type==="find");
@@ -508,6 +617,11 @@ function settle(ok,chosen){
   const hint=$("bottom").querySelector(".hint");if(hint)hint.remove();
   $("bottom").appendChild(fb);
   $("next").onclick=()=>{haptic("tap");G.i++;G.i>=G.qs.length?finish():renderQ()};
+  // Discovery about the country of this round (Level 1 runs in the client,
+  // so it says what the round was about). Never blocks Next.
+  const g=G,round=G.i;
+  g.sessionP.then(sid=>{if(G===g&&G.i===round&&!g.done)Discovery.show({sessionId:sid,round,map:gameMap,host:$("bottom"),
+    context:{level:"atlas",countries:[q.n],topics:["countries"]}})});
 }
 
 // Back button mid-game: close the server session as abandoned.
@@ -653,7 +767,7 @@ function focusQ(q){const f=q.map&&q.map.focus;
 const TYPE_LABEL={SINGLE_CHOICE:"Choose one",MULTIPLE_CHOICE:"Choose all that apply",MAP_IDENTIFICATION:"Find it on the map",COUNTRY_IDENTIFICATION:"Name the country",
   OBJECT_IDENTIFICATION:"What is it?",MATCHING:"Match the pairs",TRUE_FALSE:"True or false",GEO_RELATIONSHIP:"Select on the map",RESOURCE_IDENTIFICATION:"Resources"};
 async function renderEQ(){
-  const q=EG.qs[EG.i];EG.locked=false;EG.sel=new Set();engineHeader();gameMap.clear();focusQ(q);
+  const q=EG.qs[EG.i];EG.locked=false;EG.sel=new Set();Discovery.clear();engineHeader();gameMap.clear();focusQ(q);
   const m=q.map||{};
   for(const n of m.layers||[])gameMap.showLayer(n,true).catch(()=>{});
   if(m.highlightCountries&&m.highlightCountries.length)gameMap.paint(m.highlightCountries,"hl");
@@ -709,6 +823,8 @@ async function submitEQ(answer){
     ${r.source?`<p class="src">Source: ${esc(r.source.name)}${r.source.year?`, ${r.source.year} data`:""}</p>`:""}
     <div class="fb"><p class="${r.isCorrect?"ok":"no"}">${esc(msg)}${r.multiplier>1&&r.points?` <small>(×${r.multiplier})</small>`:""}</p><button class="cta" id="next">${last?"Results":"Next"}</button></div>`);
   $("next").onclick=()=>{haptic("tap");EG.i++;EG.i>=EG.qs.length?finishEngine():renderEQ()};
+  // Discovery for the round just answered; the server derives the topic.
+  Discovery.show({sessionId:EG.sid,round:q.round,map:gameMap,host:$("bottom")});
 }
 async function finishEngine(){
   EG.done=true;const eg=EG;

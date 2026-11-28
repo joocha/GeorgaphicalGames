@@ -25,17 +25,19 @@ const LAYERS = ['rivers', 'lakes'];
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
+const jsonFiles = (d) => (existsSync(d)
+  ? readdirSync(d).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: f, data: readJson(join(d, f)) }))
+  : []);
+
 export function loadContentFiles(dir = CONTENT_DIR) {
-  const qdir = join(dir, 'questions');
   return {
     sources: readJson(join(dir, 'sources.json')),
     objects: readJson(join(dir, 'geo-objects.json')),
     stats: readJson(join(dir, 'resource-stats.json')),
     mapCountries: readJson(join(dir, 'map-countries.json')),
     layersIndex: readJson(join(dir, 'layers-index.json')),
-    questionFiles: existsSync(qdir)
-      ? readdirSync(qdir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: f, data: readJson(join(qdir, f)) }))
-      : [],
+    questionFiles: jsonFiles(join(dir, 'questions')),
+    discoveryFiles: jsonFiles(join(dir, 'discovery')),
   };
 }
 
@@ -392,6 +394,148 @@ export function buildContent(raw) {
     return row;
   }
 
+  // --- discovery items (docs/DISCOVERY_SYSTEM.md) ---------------------------
+  const discoveries = [];
+  const dcodes = new Set();
+  for (const { file, data } of raw.discoveryFiles || []) {
+    const subject = data.subject || 'geography';
+    if (!CODE_RE.test(subject)) { err(file, 'subject must be a lower-case code'); continue; }
+    for (const d of data.items || []) {
+      const where = `${file} ${d.code}`;
+      try {
+        if (!QCODE_RE.test(d.code || '')) throw new Error(`${where}: code must match ${QCODE_RE}`);
+        if (dcodes.has(d.code)) throw new Error(`${where}: duplicate discovery code`);
+        dcodes.add(d.code);
+        discoveries.push(buildDiscovery(d, { ...data, subject }, where));
+      } catch (e) {
+        errors.push(e.message);
+      }
+    }
+  }
+
+  function buildDiscovery(d, file, where) {
+    const codeList = (v, name) => {
+      if (v === undefined) return [];
+      if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !CODE_RE.test(x))) throw new Error(`${where}: ${name} must be a list of lower-case codes`);
+      return [...new Set(v)];
+    };
+    if (!CODE_RE.test(d.category || '')) throw new Error(`${where}: category must be a lower-case code`);
+    if (!CODE_RE.test(d.type || '')) throw new Error(`${where}: type must be a lower-case code`);
+    if (d.difficulty !== undefined && ![1, 2, 3].includes(d.difficulty)) throw new Error(`${where}: difficulty must be 1, 2 or 3`);
+    if (!d.source) throw new Error(`${where}: source is required`);
+    checkSource(where, d.source);
+    const status = d.status || file.status || 'draft';
+    if (!STATUSES.includes(status)) throw new Error(`${where}: status must be one of ${STATUSES.join(', ')}`);
+    const origin = d.origin || 'curated';
+    if (!ORIGINS.includes(origin)) throw new Error(`${where}: origin must be one of ${ORIGINS.join(', ')}`);
+    if (status === 'verified' && !file.reviewedBy) throw new Error(`${where}: verified items need a reviewedBy in the file`);
+
+    // Geographic objects: verified knowledge only. Their verified country
+    // relations make the item relevant to those countries too.
+    const objectCodes = [...new Set([...(d.object ? [d.object] : []), ...codeList(d.objects, 'objects')])];
+    for (const c of objectCodes) {
+      const o = objects.get(c);
+      if (!o) throw new Error(`${where}: unknown object "${c}"`);
+      if (o.verificationStatus !== 'verified') throw new Error(`${where}: object "${c}" is not verified`);
+    }
+    if (d.countries !== undefined && !Array.isArray(d.countries)) throw new Error(`${where}: countries must be a list`);
+    for (const c of d.countries || []) if (!countries.has(c)) throw new Error(`${where}: unknown country "${c}"`);
+    const derivedCountries = relations.filter((r) => objectCodes.includes(r.object) && r.verificationStatus === 'verified').map((r) => r.country);
+    const countryNames = [...new Set([...(d.countries || []), ...derivedCountries])];
+
+    const topics = codeList(d.topics, 'topics');
+    const levels = codeList(d.levels, 'levels');
+    if (d.questions !== undefined && !Array.isArray(d.questions)) throw new Error(`${where}: questions must be a list`);
+    // A warning, not an error: questions may also exist only in the database
+    // (approved AI drafts), and a stale link just never matches.
+    for (const q of d.questions || []) {
+      if (typeof q !== 'string' || !QCODE_RE.test(q)) throw new Error(`${where}: question codes must match ${QCODE_RE}`);
+      if (!qcodes.has(q)) warnings.push(`${where}: question "${q}" is not in the content files`);
+    }
+    const questionCodes = [...new Set(d.questions || [])];
+    if (!objectCodes.length && !countryNames.length && !topics.length && !questionCodes.length) {
+      throw new Error(`${where}: link the item to at least one object, country, topic or question`);
+    }
+
+    // Location: only a real one. Either the verified coordinates of the main
+    // object, or explicit coordinates that name their source. Concepts have none.
+    let lat = null;
+    let lon = null;
+    if (d.location) {
+      const { lat: la, lon: lo, source } = d.location;
+      if (!(typeof la === 'number' && typeof lo === 'number' && la >= -90 && la <= 90 && lo >= -180 && lo <= 180)) {
+        throw new Error(`${where}: location lat/lon out of range`);
+      }
+      if (!source) throw new Error(`${where}: an explicit location needs a source`);
+      checkSource(`${where}.location`, source);
+      [lat, lon] = [la, lo];
+    } else if (d.location !== false && d.object) {
+      const o = objects.get(d.object);
+      if (o.lat != null) [lat, lon] = [o.lat, o.lon];
+    }
+
+    const https = (v, name) => {
+      if (v === undefined || v === null) return null;
+      if (typeof v !== 'string' || !/^https:\/\/[^\s]+$/.test(v)) throw new Error(`${where}: ${name} must be an https:// URL`);
+      return v;
+    };
+    const referenceUrl = https(d.reference, 'reference');
+    let image = null;
+    if (d.image) {
+      image = { url: https(d.image.url, 'image.url'), attribution: d.image.attribution, license: d.image.license, sourceUrl: https(d.image.sourceUrl, 'image.sourceUrl') };
+      if (!image.url) throw new Error(`${where}: image.url is required`);
+      if (!image.attribution || !image.license) throw new Error(`${where}: an image needs its attribution and license`);
+    }
+
+    // Statistics name their type and year, like everywhere else.
+    let statistic = null;
+    if (d.type === 'statistic' || d.statistic) {
+      const s = d.statistic || {};
+      if (!METRICS.includes(s.metric)) throw new Error(`${where}: statistic.metric must be one of ${METRICS.join(', ')}`);
+      if (!Number.isInteger(s.year)) throw new Error(`${where}: statistic.year is required`);
+      statistic = { metric: s.metric, year: s.year };
+    }
+
+    const translations = [];
+    for (const [language, t] of Object.entries(d.text || {})) {
+      if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language)) throw new Error(`${where}: "${language}" is not a language tag`);
+      if (!t || typeof t.title !== 'string' || !t.title.trim()) throw new Error(`${where}: text.${language}.title is required`);
+      if (t.title.length > 120) throw new Error(`${where}: text.${language}.title is longer than 120 characters`);
+      if (t.summary && t.summary.length > 400) throw new Error(`${where}: text.${language}.summary is longer than 400 characters`);
+      if (t.fact && t.fact.length > 500) throw new Error(`${where}: text.${language}.fact is longer than 500 characters`);
+      if (!t.summary && !t.fact) warnings.push(`${where}: text.${language} has neither summary nor fact`);
+      translations.push({ language, title: t.title.trim(), summary: t.summary || null, fact: t.fact || null, imageAlt: t.imageAlt || null });
+    }
+    if (!translations.some((t) => t.language === 'en')) throw new Error(`${where}: an English text (text.en) is required as the fallback`);
+
+    const row = {
+      code: d.code,
+      subject: file.subject,
+      category: d.category,
+      contentType: d.type,
+      geoObjectCode: d.object || null,
+      lat, lon,
+      objectCodes, countryNames, topics, questionCodes, levelCodes: levels,
+      difficulty: d.difficulty ?? 1,
+      imageUrl: image?.url ?? null,
+      imageAttribution: image?.attribution ?? null,
+      imageLicense: image?.license ?? null,
+      imageSourceUrl: image?.sourceUrl ?? null,
+      referenceUrl,
+      sourceCode: d.source,
+      dataYear: d.year ?? statistic?.year ?? null,
+      metadata: { ...(d.metadata || {}), ...(statistic && { statistic }) },
+      isActive: d.active !== false,
+      verificationStatus: status,
+      origin,
+      reviewedBy: status === 'verified' ? file.reviewedBy : null,
+      reviewNote: file.reviewNote || null,
+      translations,
+    };
+    row.contentHash = contentHash({ ...row, reviewNote: undefined });
+    return row;
+  }
+
   return {
     content: {
       sources,
@@ -401,6 +545,7 @@ export function buildContent(raw) {
       links,
       stats,
       questions,
+      discoveries,
     },
     errors,
     warnings,

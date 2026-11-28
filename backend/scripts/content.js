@@ -26,7 +26,8 @@ const byLevel = {};
 for (const q of content.questions) byLevel[q.levelCode] = (byLevel[q.levelCode] || 0) + 1;
 console.log(`content OK: ${content.sources.length} sources, ${content.countries.length} countries, ${content.objects.length} objects, `
   + `${content.relations.length} relations, ${content.links.length} links, ${content.stats.length} statistics, `
-  + `${content.questions.length} questions ${JSON.stringify(byLevel)}`);
+  + `${content.questions.length} questions ${JSON.stringify(byLevel)}, ${content.discoveries.length} discovery items `
+  + `(${content.discoveries.filter((d) => d.lat !== null).length} on the map)`);
 
 if (cmd === 'import') {
   const pool = createPool(process.env.DATABASE_URL);

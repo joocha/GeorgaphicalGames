@@ -8,7 +8,8 @@ import { startSession, completeSession, abandonSession, submitAnswer } from './s
 import { getLevelsOverview } from './services/levels.js';
 import { playerSummary } from './services/progression.js';
 import { getPlayerStats } from './services/stats.js';
-import { getObjectFacts, createQuestionDraft } from './services/internal.js';
+import { getObjectFacts, createQuestionDraft, createDiscoveryDraft } from './services/internal.js';
+import { discoverForRound, markDiscoveryOpened } from './services/discovery.js';
 import { withTransaction } from './db.js';
 
 // The game the Telegram Mini App (index.html) plays.
@@ -167,6 +168,21 @@ export function createApp({ config, pool }) {
     res.status(204).end();
   });
 
+  // --- discovery (all games) -------------------------------------------------
+
+  // Discovery items for a round the player has just answered. Body:
+  // {sessionId, round} (question engine) or {sessionId?, round?, context}
+  // (client-run games), plus optional {language, limit}. Never affects scores.
+  api.post('/discoveries', authed, async (req, res) => {
+    res.json(await discoverForRound(pool, req.userId, req.body || {}, { enabled: config.discoveryEnabled !== false }));
+  });
+
+  // The player opened an item's details (history only).
+  api.post('/discoveries/:id/open', authed, async (req, res) => {
+    await markDiscoveryOpened(pool, req.userId, req.params.id);
+    res.status(204).end();
+  });
+
   // --- internal (n8n) --------------------------------------------------------
 
   // Verified facts about one geographic object, for AI prompt building.
@@ -178,6 +194,12 @@ export function createApp({ config, pool }) {
   // until approved with scripts/questions.js.
   api.post('/internal/question-drafts', requireDb, requireInternal, async (req, res) => {
     res.status(201).json(await createQuestionDraft(pool, req.body || {}));
+  });
+
+  // Stores an AI-generated Discovery item as a draft ('in_review'); never
+  // shown until approved with scripts/discoveries.js.
+  api.post('/internal/discovery-drafts', requireDb, requireInternal, async (req, res) => {
+    res.status(201).json(await createDiscoveryDraft(pool, req.body || {}));
   });
 
   app.use('/api', api);

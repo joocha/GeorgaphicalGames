@@ -11,6 +11,7 @@ PostgreSQL 13+ (uses the built-in `gen_random_uuid()`). Prisma owns the schema (
 | `20261117000000_v2_levels_question_engine` | v2.0.0 | **Additive:** 10 new tables, nullable columns on `game_modes`, `game_sessions`, `game_results`; CHECKs; triggers `game_answers_answer_once`, `game_sessions_scoring_is_final` |
 | `20261117000100_seed_levels` | v2.0.0 | 5 `game_levels`; attaches the Telegram easy/hard modes to Level 1 (catalog rows only); game `explorer_levels` with modes `hydro`, `earth`, `resources`, `master` |
 | `20261118000000_v2_1_score_progression` | v2.1.0 | **Additive for player data:** `user_profiles.level` (NOT NULL DEFAULT 1, CHECK ≥ 1, trigger `user_profiles_level_never_decreases`), `game_results.scoring_version` (nullable SMALLINT); catalog: recalibrated `game_modes.config.scoring` (Level 1 Easy/Hard, levels 2–5) and `total_score` unlock rules on levels 2–5 |
+| `20261128000000_v2_4_discovery` | v2.4.0 | **Purely additive:** 3 new tables (`discovery_items`, `discovery_item_translations`, `discovery_views`), their indexes (4 GIN) and foreign keys, CHECKs. No existing table is changed |
 
 Questions and geographic knowledge are **not** in migrations; they are imported from `backend/content/` ([GEOGRAPHIC_DATA_SOURCES.md](GEOGRAPHIC_DATA_SOURCES.md)).
 
@@ -25,6 +26,20 @@ Questions and geographic knowledge are **not** in migrations; they are imported 
 - No player row is updated. `game_results` keeps its exact values, and `scoring_version` stays NULL on every existing row (meaning the original scale, normalized ÷10 on read only).
 - Catalog `UPDATE`s touch only rows that still hold the seeded v2.0.0 values (`correctBase = 100`, `streakBonusPerStep = 10`, `level_completed` rules), so a manual tuning is never overwritten.
 - Verified by "upgrade from v2.0 keeps unlocks and history": v2.0 migrations, a v2.0 result, a sticky unlock and an open session, then the v2.1 migration. Results are byte-identical, Level 2 stays unlocked, and the open session completes on its original rules.
+
+### Why the v2.4 migration is safe for production data
+- Only `CREATE TABLE`, `CREATE INDEX`, `ADD CONSTRAINT` (foreign keys and CHECKs) **on the three new tables**. No existing table, column, constraint, trigger or row is touched; the foreign keys point *from* the new tables to `users`, `game_sessions`, `question_bank`, `geo_objects` and `data_sources`.
+- v2.3.0 code never reads the new tables, so the migration can run before the deploy with the API running.
+- Verified by "upgrade from v2.3 keeps every existing row" (`test/discovery.test.js`): migrations up to v2.3, a player with a result, then the v2.4 migration; users, profiles, identities, sessions, results, unlocks, modes and levels are byte-identical, and the player can log in and play.
+
+### Rollback of `20261128000000`
+Roll back the code to v2.3.0 first; it ignores the new tables, so leaving them in place is the recommended rollback. Only if the schema must go (after `pg_dump`; this deletes the Discovery content and players' Discovery history, nothing else). Tested on PGlite on 2026-11-28:
+```sql
+BEGIN;
+DROP TABLE discovery_views, discovery_item_translations, discovery_items;
+DELETE FROM _prisma_migrations WHERE migration_name = '20261128000000_v2_4_discovery';
+COMMIT;
+```
 
 ### Rollback of `20261118000000`
 Roll back the code to v2.0.0 first; v2.0.0 ignores both new columns. The catalog rules must go back too, because v2.0.0 code doesn't know `pointScale` or `total_score`. Run after `pg_dump`:
@@ -119,6 +134,23 @@ Spec fields: `id, code (UK), level_id, category, subcategory, question_type, ans
 
 Every knowledge row has a `verification_status`. The importer never deletes: facts removed from the content files are marked `rejected` with a dated note.
 
+## Discovery tables (v2.4.0)
+
+Design and rules: [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md).
+
+### `discovery_items` (content)
+`id`, `code` (UK, `^[a-z0-9][a-z0-9_.-]*$`), `subject`, `category`, `content_type` (codes `^[a-z][a-z0-9_]*$`, not enums), `geo_object_id` (FK `geo_objects`, RESTRICT), `lat`/`lon numeric(9,6)`, relevance links `object_codes`, `country_names`, `topics`, `question_codes`, `level_codes` (`text[]`, empty = none / all levels), `difficulty` 1–3, `image_url`, `image_attribution`, `image_license`, `image_source_url`, `reference_url`, `data_source_id` (FK), `data_year`, `metadata jsonb` (object), `is_active`, `verification_status`, `origin`, `reviewed_by`, `reviewed_at`, `review_note`, `version`, `content_hash`, timestamps.
+- CHECK `discovery_items_location_valid`: both coordinates in range, or neither (no half or invented locations).
+- CHECK `discovery_items_image_attributed`: an image needs attribution and licence. CHECK `discovery_items_urls_https`: all URLs are https.
+- CHECK `discovery_items_verified_is_reviewed`, `…_verification_status_valid`, `…_origin_valid`, `…_difficulty_range`, `…_lists_not_null`, `…_metadata_object`, `…_version_positive`, code formats.
+- Only `verified AND is_active` rows are ever shown.
+
+### `discovery_item_translations` (content)
+PK `(item_id, language)` (cascade from the item). `title` (not blank), `summary`, `fact`, `image_alt`. `language` is BCP 47 (CHECK). English is required by the content validator and is the fallback.
+
+### `discovery_views` (player data)
+PK `(user_id, item_id)`: one row per player and item. `first_shown_at`, `last_shown_at` (≥ first), `shown_count` ≥ 1, `opened_at`, `open_count` ≥ 0, and the context of the last showing: `last_session_id` (FK `game_sessions`, SET NULL), `last_round_index`, `last_level_code`, `last_question_id` (FK `question_bank`, SET NULL). User delete cascades; the item FK is RESTRICT (items are retired, never deleted). Only ever read for the player it belongs to.
+
 ## Columns added to v1 tables
 
 | Table | Column | Meaning |
@@ -130,7 +162,7 @@ Every knowledge row has a `verification_status`. The importer never deletes: fac
 | `user_profiles` | `level` (v2.1, NOT NULL DEFAULT 1) | highest N with levels 1..N unlocked; raised by the backend, never lowered (trigger). Total score is **not** stored; it is `SUM` over `game_results` |
 
 ## Indexes (v2)
-`game_levels_number_key`, `game_levels_code_key`; `game_modes_level_id_idx`; `game_sessions_level_id_idx`; `game_answers_session_id_round_index_key` (**one answer per round**), `game_answers_question_id_idx`; `question_bank_code_key`, `question_bank_level_id_verification_status_is_active_idx`, `question_bank_map_object_id_idx`, `question_bank_data_source_id_idx`; `user_level_unlocks_level_id_idx`; `geo_objects_code_key`, `geo_objects_object_type_idx`, `geo_objects_data_source_id_idx`; `geo_object_countries_country_id_idx`, `…_data_source_id_idx`; `geo_object_links_related_object_id_idx`, `…_data_source_id_idx`; `countries_code_key`, `countries_name_key`; `country_resource_stats_…_key` (natural key), `country_resource_stats_resource_object_id_metric_data_year_idx`, `…_data_source_id_idx`; `data_sources_code_key`. Every foreign key has an index starting with its columns.
+`game_levels_number_key`, `game_levels_code_key`; `game_modes_level_id_idx`; `game_sessions_level_id_idx`; `game_answers_session_id_round_index_key` (**one answer per round**), `game_answers_question_id_idx`; `question_bank_code_key`, `question_bank_level_id_verification_status_is_active_idx`, `question_bank_map_object_id_idx`, `question_bank_data_source_id_idx`; `user_level_unlocks_level_id_idx`; `geo_objects_code_key`, `geo_objects_object_type_idx`, `geo_objects_data_source_id_idx`; `geo_object_countries_country_id_idx`, `…_data_source_id_idx`; `geo_object_links_related_object_id_idx`, `…_data_source_id_idx`; `countries_code_key`, `countries_name_key`; `country_resource_stats_…_key` (natural key), `country_resource_stats_resource_object_id_metric_data_year_idx`, `…_data_source_id_idx`; `data_sources_code_key`. v2.4.0: `discovery_items_code_key`, `discovery_items_subject_verification_status_is_active_idx`, GIN `discovery_items_object_codes_idx`, `…_country_names_idx`, `…_topics_idx`, `…_question_codes_idx`, `discovery_items_geo_object_id_idx`, `…_data_source_id_idx`; `discovery_views_item_id_idx`, `…_last_session_id_idx`, `…_last_question_id_idx`. Every foreign key has an index starting with its columns.
 
 ## Data ownership
 
@@ -140,6 +172,8 @@ Every knowledge row has a `verification_status`. The importer never deletes: fac
 | games, game_modes, game_levels | product | migrations; tuning by an admin with SQL (document it in the changelog) |
 | data_sources, countries, geo_*, country_resource_stats, curated questions | content editors | `npm run content:import` from reviewed files |
 | AI question drafts | n8n | `POST /api/internal/question-drafts` (`in_review` only) |
+| discovery_items, discovery_item_translations | content editors | `npm run content:import` from `backend/content/discovery/`; AI drafts via `POST /api/internal/discovery-drafts` (`in_review` only); approval with `npm run discoveries` |
+| discovery_views | the player | API only (`POST /api/discoveries`, `/discoveries/:id/open`) |
 | outbox_events | integration | API, in the same transaction as the change |
 
 ## Geographic data model in short
@@ -150,4 +184,5 @@ Facts are explicit, sourced relations, not computed geometry: "the Danube flows 
 - **2026-11-17: one unified `geo_objects` table instead of one table per object kind** (`rivers`, `lakes`, `straits`, ...). Every kind shares the same columns (name, location, source, verification), and kind-specific facts fit in `properties` and in typed relations. New kinds need no migration. Revisit if a kind needs many queried, typed columns.
 - **2026-11-17: `user_level_unlocks` stores unlocks, not progress.** Progress (plays, best, completion, mastery) is always derived from immutable `game_results` and `game_answers`, so it can't drift. Unlocks are stored because they must survive rule changes.
 - **2026-11-18: `user_profiles.level` added; total score stays derived.** *Previous:* no stored level; unlocks only in `user_level_unlocks`. *New:* `user_profiles.level` stores the highest contiguous unlocked level (owner request), kept in sync in the transaction that records a result, and never lowered. The lifetime score is still computed (`SUM` over `game_results`, older scale ÷10) and not stored, and there is still no separate scoring table. *Reason:* a persistent, cross-device level that the UI can show cheaply. *Migration:* `20261118000000`; existing profiles start at 1 and catch up from their unlocks at the next login.
+- **2026-11-28: Discovery relevance links as `text[]` with GIN indexes, history as one row per player and item.** *Previous:* no Discovery tables. *New:* see "Discovery tables". *Reason:* one indexed query finds all candidates; history stays small and gives idempotence. *Migration:* `20261128000000`, additive. More in [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#decisions).
 - **2026-11-18: `game_results.scoring_version` instead of rescaling history.** *Previous:* one scale; `score` was comparable across all results. *New:* v2.1.0 divided points by 10. Old rows keep their score, and readers normalize with `progressScoreSql()`. *Reason:* `game_results` is append-only and must never be rewritten. *Migration:* nullable column, NULL on all existing rows.

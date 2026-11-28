@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-19 (v2.3.0 live; public documentation platform implemented, first server setup pending).
+Last updated: 2026-11-28 (v2.3.0 live; v2.4.0 Discovery System implemented and tested, not deployed; public documentation platform implemented, first server setup pending).
 
 ## Completed
 
@@ -25,6 +25,7 @@ Last updated: 2026-11-19 (v2.3.0 live; public documentation platform implemented
 | **Documentation system (`docs/`, `CLAUDE.md`)** | v2.0.0 |
 | **Public documentation site (`docs-site/`): versioned Markdown, static site, search, AI index, release generator, validation, atomic publication in `deploy.yml`; docs for 2.3.0** | unreleased (app 2.3.0) |
 | **Scoring ÷10, Level 1 Hard = 2× Easy, versioned score scale (history normalized on read)** | v2.1.0 |
+| **Discovery System: shared engine, API and client module for all games; map markers and cards; history; 59 verified items; AI drafts and review CLI; translation model** | v2.4.0 (not deployed) |
 | **Unlocking by lifetime score (1,000 / 3,000 / 6,000 / 10,000), `user_profiles.level`, name line with score and level** | v2.1.0 |
 
 ## Current stage
@@ -32,6 +33,8 @@ Last updated: 2026-11-19 (v2.3.0 live; public documentation platform implemented
 Phase A (platform foundation) and Phase B (question engine) are complete. Phases C–F have the reusable architecture and a small verified sample each. v2.1.0 adds score-threshold progression on top. Next: deploy v2.0.0 (if not live yet) and v2.1.0 (manual migrations), then a human review of the seed questions.
 
 ## Next priorities
+
+**v2.4.0:** human spot-check of the 59 Discovery items, then deploy ([DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#v240-deployment-manual-steps-in-this-order)): migration, content import, freeze the 2.4.0 docs with the deploy date, merge. Check it inside the real Telegram client on iOS and Android.
 
 0. **Put the documentation site online** (one-time admin setup: DNS record, certificate, `/home/projects/geoaigames-docs`, Nginx block; [RELEASE_PROCESS.md](RELEASE_PROCESS.md#first-deployment-one-time-administrator)), then set `DOCS_HEALTH_URL`. Deny `/.git/` in the game's Nginx block.
 1. **Deploy v2.1.0** (migration with the API stopped) following [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#v210-deployment-manual-steps-in-this-order); if v2.0.0 isn't live yet, do its steps first. Spot-check the 80 seed questions.
@@ -52,7 +55,8 @@ Phase A (platform foundation) and Phase B (question engine) are complete. Phases
 - Session length choice in the UI (backend supports `allowedRounds`).
 - Time limits and time bonus (`time_limit_sec`, `timeBonus` reserved).
 - AI hints, adaptive difficulty, category recommendations (n8n).
-- Multilingual questions (Georgian first; `language` column exists).
+- Multilingual questions (Georgian first; `language` column exists). Discovery items already support translations (`text.<lang>`), with English fallback.
+- Discovery: more items (Earth, Resources and Master have fewer than Hydro), highlighting river/lake geometry from a Discovery, a "My discoveries" screen, Discoveries in the Web Game, an n8n workflow that drafts items through `/api/internal/discovery-drafts`.
 - Move Level 1 into the question engine so its score is computed, not just bounds-checked, by the server.
 
 ## Known technical limitations

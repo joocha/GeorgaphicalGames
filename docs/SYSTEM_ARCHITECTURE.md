@@ -49,17 +49,19 @@ backend/src/
     levels.js          levels overview, unlock rules, completion, sticky unlocks
     progression.js     lifetime score (old scale ÷10), user_profiles.level sync
     stats.js           player statistics
-    internal.js        n8n: verified facts, AI question drafts
+    discovery.js       Discovery for every game: round context, candidates, history (v2.4.0)
+    internal.js        n8n: verified facts, AI question and Discovery drafts
   engine/              pure logic, unit-tested, no I/O
     question-types.js  the 9 types and 4 answer modes
     evaluate.js        deterministic answer validation, partial scoring
     scoring.js         base points, streak bonus, multiplier, totals, snapshot
     present.js         public question view (no answers) and reveal
+    discovery.js       Discovery relevance, selection, presentation, localization fallback (v2.4.0)
     geo.js             map projection
   content/
     build.js           loads + validates backend/content/, derives answers from facts
     import.js          idempotent transactional import into PostgreSQL
-backend/scripts/       content.js (check/import), questions.js (review), admin-unlock.js
+backend/scripts/       content.js (check/import), questions.js and discoveries.js (review), admin-unlock.js
 ```
 
 ### Two kinds of game session
@@ -88,6 +90,10 @@ sequenceDiagram
   A->>D: totals from game_answers, insert result + outbox, update unlocks
 ```
 
+### Discovery (v2.4.0)
+
+After each answered round, every game calls one shared client module (`Discovery.show`) and one endpoint (`POST /api/discoveries`). The backend works out what the round was about (from the answered question for Levels 2–5, from the client's context for Level 1), picks up to five related, verified items the player hasn't seen recently, and records what was shown. Items with a real location become markers on the map, the others cards. It is a separate request after the reveal, so answering and scoring are untouched and a failure only means no Discoveries. Details: [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md).
+
 ## Telegram integration
 
 Unchanged from v1.4: `POST /api/auth/telegram` verifies `initData` with HMAC-SHA256 (bot token), checks `auth_date` age, registers or logs in through `auth_identities`, and returns a stateless signed bearer token. The Mini App keeps the token in memory, renews it automatically, and uses Telegram's theme, haptics, BackButton and share link.
@@ -99,7 +105,8 @@ What exists (v2.0.0):
 - **Internal API** (bearer `INTERNAL_API_TOKEN`, disabled when unset):
   - `GET /api/internal/geo-objects/:code`: verified facts for prompt building.
   - `POST /api/internal/question-drafts`: stores an AI-generated question as `in_review`. If it has a `fact` reference, its answers are derived from verified knowledge; contradictions are rejected.
-- **Review**: `npm run questions -- list|show|approve|reject`. Only `verified` questions are ever served.
+  - `POST /api/internal/discovery-drafts` (v2.4.0): stores an AI-generated Discovery item as `in_review`, validated like curated content (no coordinates without a verified object or named source, images only with licence and attribution).
+- **Review**: `npm run questions -- list|show|approve|reject` and `npm run discoveries -- …`. Only `verified` questions and Discovery items are ever shown.
 
 Rules: AI never decides correct answers, never writes verified rows, and is never called during answer validation or scoring.
 
@@ -117,4 +124,5 @@ After the API health check, the same job publishes the **public documentation** 
 
 - **2026-11-17: Level 1 stays client-run.** Previous: Atlas Quest computes its score in the browser, the server checks bounds. New: unchanged, plus a server-applied ×1 multiplier and scoring snapshot. Reason: preserve the working game exactly and keep existing results comparable. Implication: Level 1 points are bounds-checked, not computed, by the server. Moving it to the engine is on the roadmap (needs server-side country data and the find/name round generator).
 - **2026-11-17: no PostGIS.** All relations the game needs are explicit, verified facts (`geo_object_countries`, `geo_object_links`), not spatial computations. Points are `numeric` lat/lon; line and area geometry lives in static layer files. Add PostGIS only when we need spatial queries (containment, distance) on the server.
+- **2026-11-28: Discovery is one shared service, called after the reveal.** Previous: none. New: one engine, one endpoint and one client module for all games; games only describe the round. Reason: every current and future game gets Discoveries without its own implementation, and the answer path stays unchanged. Implication: migration `20261128000000` (three new tables), content import. Details and further decisions: [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#decisions).
 - **2026-11-17: content as reviewed files, imported idempotently.** Knowledge and questions are versioned in git (reviewable diffs), validated by `content:check` and the test suite, and imported with `content:import`. AI drafts go into the database only, as `in_review`.

@@ -28,6 +28,7 @@ Attribution shown to players: every answer shows its source name and data year. 
 | `backend/content/geo-objects.json` | objects, country relations, object links | hand-edited, reviewed |
 | `backend/content/resource-stats.json` | country × resource × metric × year | hand-edited, reviewed |
 | `backend/content/questions/*.json` | questions per level | hand-edited, reviewed |
+| `backend/content/discovery/*.json` | Discovery items per subject (v2.4.0) | hand-edited, reviewed ([DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md)) |
 
 ## Import procedure
 
@@ -68,6 +69,14 @@ How Hydro batch 2 (v2.2.0, 88 questions, `questions/level-2-hydro-2.json`) was v
 - Disagreements: Ganges, Wikidata P17 lists only India, Wikipedia India and Bangladesh (used 2, noted). Congo, sources disagree on countries, so no country-set question. Lake Malawi, the Malawi–Tanzania boundary on the lake is disputed, but all three countries border it (noted).
 - Depth figures are given as ranges or rounded ("about 11,000 m", "about 440 m below sea level") because measurements differ by source and year.
 - AI-assisted like the seed set: **spot-check before importing to production.**
+
+How the Discovery seed set (v2.4.0, 59 items, `discovery/geography.json`) was verified (2026-11-28):
+- **No new facts.** Every sentence restates a fact that was already verified in `geo-objects.json` (properties, notes, relations), `resource-stats.json` or a reviewed question explanation. Two drafted phrases that went beyond those ("central Africa" for the Congo, "tropical" for the Amazon rainforest) were removed.
+- **Locations** come only from the coordinates of the item's verified object (35 items). Rivers, currents, oceans, the Dead Sea, the Aral Sea, Lake Chad (no point coordinates in the knowledge base) and the mineral statistics are cards; no coordinates were added.
+- **Statistics** name their type (`mine_production`, `reserves`, `identified_resources`) and year; the lithium and gold items name each metric explicitly where they compare production with reserves or resources.
+- **Reference links**: canonical English Wikipedia URLs resolved through the MediaWiki API (e.g. "Bab-el-Mandeb" redirects to "Bab al-Mandab Strait"); USGS MCS 2026 for statistics.
+- **Images**: each article's lead image on Wikimedia Commons, accepted only with CC0, public domain, CC BY or CC BY-SA and a named author, read from the Commons `extmetadata` (licence, artist). Thumbnails (500 px) were checked to load. Left without an image: Lake Titicaca (licence given only as "Attribution"), cobalt and nickel (Free Art License), Gobi and Ghawar (no author), Witwatersrand (the lead image shows a garden waterfall, not the gold field).
+- AI-assisted like the earlier sets: **spot-check before importing to production** (`npm run discoveries -- list --status verified`).
 
 ## Data freshness
 

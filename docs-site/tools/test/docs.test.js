@@ -18,10 +18,23 @@ import { DOCS_DIR, checksumDir, readJson, writeJson } from '../lib/util.js';
 
 const tmp = (p) => mkdtempSync(join(tmpdir(), `docs-${p}-`));
 
-// A copy of docs-site/ (without build output) to mutate.
+// The fixtures start from a fixed baseline: the documentation as it was at
+// 2.3.0, the first release, with "2.4.0" as the hypothetical next version.
+// Versions added later to the real docs are removed from the copy, so these
+// tests stay valid as real releases are added.
+const BASELINE = '2.3.0';
+
+// A copy of docs-site/ (without build output), truncated to the baseline, to mutate.
 function copyDocs(root = tmp('src')) {
   const dst = join(root, 'docs-site');
   cpSync(DOCS_DIR, dst, { recursive: true, filter: (s) => !/[/\\](dist|node_modules)$/.test(s) });
+  const manifest = readJson(join(dst, 'versions.json'));
+  for (const v of manifest.versions.filter((x) => x.version !== BASELINE)) {
+    rmSync(join(dst, 'versions', `v${v.version}`), { recursive: true, force: true });
+    rmSync(join(dst, 'release-notes', 'archive', `v${v.version}.md`), { force: true });
+    rmSync(join(dst, 'reviews', `v${v.version}.md`), { force: true });
+  }
+  writeJson(join(dst, 'versions.json'), { ...manifest, versions: manifest.versions.filter((x) => x.version === BASELINE) });
   return dst;
 }
 const V = (d) => join(d, 'versions', 'v2.3.0');

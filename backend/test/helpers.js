@@ -98,7 +98,7 @@ export async function startHarness({ migrate = true, importSeedContent = true, p
     await db.close();
   }
 
-  return { db, pool, call, login, stop, importSummary };
+  return { db, pool, call, login, stop, importSummary, base };
 }
 
 // Builds a correct answer for a served question from the database (tests only).

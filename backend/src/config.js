@@ -40,6 +40,10 @@ if (internalApiToken && internalApiToken.length < 32) {
   console.warn('INTERNAL_API_TOKEN is shorter than 32 characters; the internal API is disabled.');
 }
 
+// Discovery (educational extras after a round) is on unless switched off
+// with DISCOVERY_ENABLED=false; the games then play exactly as before.
+const discoveryEnabled = !/^(false|0|off|no)$/i.test(process.env.DISCOVERY_ENABLED || '');
+
 export const config = {
   env: process.env.NODE_ENV || 'development',
   host,
@@ -55,4 +59,5 @@ export const config = {
   sessionTtl: positiveInt('SESSION_TTL_SECONDS', 86_400),
   // Shared secret for /api/internal/* (n8n). Empty: those endpoints answer 503.
   internalApiToken: internalApiToken.length >= 32 ? internalApiToken : '',
+  discoveryEnabled,
 };

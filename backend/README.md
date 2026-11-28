@@ -18,10 +18,10 @@ Browser / Telegram ──HTTPS──▶ Nginx ──┬── /          static 
 | `src/config.js` | Reads the environment and refuses to start on a non-loopback host |
 | `src/db.js` | PostgreSQL connection pool (node-postgres) and transaction helper |
 | `src/auth/` | Telegram `initData` verification and API access tokens |
-| `src/services/` | Player login/registration, game sessions (client-run and question engine), levels and progression, statistics, internal n8n API |
-| `src/engine/` | Pure question-engine logic: question types, answer validation, scoring, presentation |
-| `src/content/`, `content/` | Content pipeline and the reviewed facts and questions it imports |
-| `scripts/` | CLIs: `content.js` (check/import), `questions.js` (review), `admin-unlock.js` |
+| `src/services/` | Player login/registration, game sessions (client-run and question engine), levels and progression, statistics, Discovery (v2.4.0), internal n8n API |
+| `src/engine/` | Pure logic: question types, answer validation, scoring, presentation, Discovery selection |
+| `src/content/`, `content/` | Content pipeline and the reviewed facts, questions and Discovery items it imports |
+| `scripts/` | CLIs: `content.js` (check/import), `questions.js` and `discoveries.js` (review), `admin-unlock.js` |
 | `test/` | Unit, content and end-to-end tests against the real migrations (PGlite), `npm test` |
 | `.env.example` | Environment template |
 | `deployment/geography-game-api.service.example` | Example systemd unit (not installed automatically) |
@@ -36,7 +36,8 @@ How the Telegram Mini App (`index.html`) uses it:
 
 1. **Launch.** The app shows a sign-in screen and sends `Telegram.WebApp.initData` to `POST /api/auth/telegram`. The API checks Telegram's signature with `TELEGRAM_BOT_TOKEN` and that `auth_date` is no older than `TELEGRAM_AUTH_MAX_AGE` seconds (default 300). It reads the Telegram user ID only from the verified data, never from `initDataUnsafe` or other request fields. On first launch it registers the player (`users`, `user_profiles`, `auth_identities`) in one transaction. On every launch it refreshes the profile (name, photo, language), `provider_data` (username, premium, launch context such as `start_param`) and the `last_*` timestamps. It returns an access token and the player's personal bests. The game opens only after this succeeds.
 2. **Play.** `POST /api/sessions` opens a game session (`in_progress`) for the chosen mode. Unfinished sessions of the same game are closed as `abandoned`.
-3. **Finish.** `POST /api/sessions/:id/complete` checks the result against the mode's rules, completes the session, and stores the result and a `game_result.recorded` outbox event in one transaction. The response says whether it is a new personal best. The Telegram back button in mid-game calls `POST /api/sessions/:id/abandon`.
+3. **Discover** (v2.4.0). After each answered round the app asks `POST /api/discoveries` for related educational extras and shows them as map markers and chips. It never affects scores; see [../docs/DISCOVERY_SYSTEM.md](../docs/DISCOVERY_SYSTEM.md).
+4. **Finish.** `POST /api/sessions/:id/complete` checks the result against the mode's rules, completes the session, and stores the result and a `game_result.recorded` outbox event in one transaction. The response says whether it is a new personal best. The Telegram back button in mid-game calls `POST /api/sessions/:id/abandon`.
 
 Inside Telegram the game needs a successful sign-in. If it fails, the app shows why: "Try again" if the server can't be reached, "Close" (reopen from the bot) if Telegram's data is invalid or expired. Set `REQUIRE_LOGIN = false` in `index.html` to fall back to offline play instead. Opened in a normal browser, outside Telegram, the game works without the API and keeps bests on the device, as before.
 

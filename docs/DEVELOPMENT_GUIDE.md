@@ -10,9 +10,9 @@ tools/                       build scripts: build-app, build-map, fetch-layers, 
   telegram-template.html     SOURCE of index.html
 backend/                     Node.js API
   src/                       app, services, engine, content pipeline
-  content/                   reviewed facts and questions (JSON)
+  content/                   reviewed facts, questions and Discovery items (JSON)
   prisma/                    schema, migrations, constraint checks
-  scripts/                   content, questions, admin-unlock CLIs
+  scripts/                   content, questions, discoveries, admin-unlock CLIs
   test/                      node:test suites (PGlite)
 docs/                        this documentation
 CLAUDE.md                    rules for AI coding sessions
@@ -59,6 +59,8 @@ npm run build-map             # world-atlas → tools/map.json (then build-app e
 | `npm run questions -- list [--status in_review] [--level hydro]` | review queue |
 | `npm run questions -- approve <code> --by <name> [--note ".."]` | publish a draft |
 | `npm run questions -- reject <code> --by <name> --note ".."` | reject a draft |
+| `npm run discoveries -- list [--status in_review] [--subject geography]` | Discovery review queue (v2.4.0) |
+| `npm run discoveries -- approve <code> --by <name> [--note ".."]` / `reject …` | publish or reject a Discovery draft |
 | `npm run admin:unlock -- --telegram-id <id> --level <code> --by <admin>` | grant a level |
 
 ## Database migrations
@@ -77,6 +79,9 @@ npm run build-map             # world-atlas → tools/map.json (then build-app e
 - `scoring.test.js`: scoring, multipliers, partial scoring, answer validation, unlock rules, projection.
 - `content.test.js`: content validity, fact derivation, rejection of contradictions.
 - `levels.test.js`: levels, progression, engine sessions, duplicates, stats, internal API, v1 → v2 upgrade.
+- `discovery.test.js` (v2.4.0): Discovery engine, content validation, the shared API for Level 1, Levels 2–5 and a new game, privacy, fallbacks, AI drafts, v2.3 → v2.4 upgrade.
+
+Adding a game, level, round, question type or subject? Follow the Discovery checklist in [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#13-developer-integration-guide).
 
 ### Browser check
 After a UI change, rebuild `index.html` and drive it in Chromium against a local API. The v2.0.0 release was checked this way: a small Node server served `index.html`, `layers/` and `createApp()` on PGlite with the seed content; Playwright replaced `telegram-web-app.js` with a stub carrying signed test `initData`; a full Level 1 and Level 2 game were played through the UI with screenshots. Keep such scripts outside the repo, or add them under `backend/test/` if they become part of CI.
@@ -135,6 +140,29 @@ psql "$DATABASE_URL" -c "SELECT code, config->'scoring' FROM game_modes WHERE le
 psql "$DATABASE_URL" -c "SELECT count(*) FILTER (WHERE scoring_version IS NULL) AS legacy, count(*) AS total FROM game_results"
 ```
 Open the Mini App: the home screen shows `Name (Score: … | Level: …)`. Existing players keep every level they had unlocked; their old scores appear ÷10. Players who still have the old page open get "Couldn't save this game" once (old-scale score rejected); reopening the Mini App fixes it.
+
+### v2.4.0 deployment (manual steps, in this order)
+Migration `20261128000000_v2_4_discovery` only **creates three new tables** (`discovery_items`, `discovery_item_translations`, `discovery_views`). It touches no existing table, so it can run while the v2.3.0 API is running, and v2.3.0 keeps working on the migrated database. Then import the Discovery content. Without the content, v2.4.0 runs normally and simply shows no Discoveries.
+```bash
+# On the server, as the deploy user, BEFORE v2.4.0 reaches main:
+set -a; . /home/projects/geographical-games/backend/.env; set +a        # DATABASE_URL
+pg_dump "$DATABASE_URL" -Fc -f ~/backup-before-v2.4.0-$(date +%F).dump   # 1. backup
+git clone --depth 1 --branch <v2.4.0 branch or tag> <repo URL> /tmp/geo-v24  # 2. separate checkout
+cd /tmp/geo-v24/backend && npm ci
+npm run db:status                                                         # 3. expect 1 pending: 20261128000000_*
+npm run db:migrate:deploy                                                 # 4. migrate (API may keep running)
+npm run content:check && npm run content:import                           # 5. 59 Discovery items (questions unchanged)
+cd ~ && rm -rf /tmp/geo-v24
+```
+Then merge v2.4.0 into `main`; the workflow deploys the code and restarts the service. Before merging, freeze the public documentation with the deploy date (`node docs-site/tools/docs.js freeze 2.4.0 --date <YYYY-MM-DD>`), otherwise the documentation step of the deploy fails and the 2.3.0 documentation stays online ([RELEASE_PROCESS.md](RELEASE_PROCESS.md)).
+
+Verify after deploy:
+```bash
+psql "$DATABASE_URL" -c "SELECT verification_status, count(*), count(*) FILTER (WHERE lat IS NOT NULL) AS on_map FROM discovery_items GROUP BY 1"  # verified 59 / 35
+```
+Play a round in the Mini App: after the answer, "✦ Discover" chips appear under Next, and diamonds on the map. Optional switch: `DISCOVERY_ENABLED=false` in `backend/.env` + restart turns Discovery off without a deploy.
+
+Rollback: deploy the v2.3.0 commit; it ignores the new tables. Schema rollback (only if needed, after `pg_dump`): [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md#rollback-of-20261128000000).
 
 ### Public documentation
 Every release also needs its public documentation (`docs-site/`): generate, review, freeze, commit with the release. The deploy publishes it after the API is healthy. Full process and the one-time server setup: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Tests: `cd docs-site && npm test`.

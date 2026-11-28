@@ -1,6 +1,6 @@
 # GeoAIGames (Atlas Quest)
 
-A geography game that makes the world interesting for young players. Since v2.0.0 it has five levels: **Atlas Explorer** (the original Atlas Quest), **Hydro**, **Earth**, **Resource** and **Master Explorer**, with ×1–×5 point multipliers, progressive unlocking and a backend question engine. **Developers and AI sessions: start with [CLAUDE.md](CLAUDE.md) and [docs/](docs/).** The games run in the browser, with a world map built into each page. Inside Telegram, the Mini App also signs the player in through the backend API, which saves their profile, game sessions and results. Without the API it still works and keeps scores on the device.
+A geography game that makes the world interesting for young players. Since v2.0.0 it has five levels: **Atlas Explorer** (the original Atlas Quest), **Hydro**, **Earth**, **Resource** and **Master Explorer**, with ×1–×5 point multipliers, progressive unlocking and a backend question engine. Since v2.4.0, every round can end with **Discoveries**: short, sourced extras about what the round was about, on the map or as cards. **Developers and AI sessions: start with [CLAUDE.md](CLAUDE.md) and [docs/](docs/).** The games run in the browser, with a world map built into each page. Inside Telegram, the Mini App also signs the player in through the backend API, which saves their profile, game sessions and results. Without the API it still works and keeps scores on the device.
 
 ## What's here
 

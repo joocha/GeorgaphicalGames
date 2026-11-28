@@ -10,6 +10,7 @@
     { "id": "faq", "title": "FAQ", "file": "faq.md", "required": true },
     { "id": "user-statistics", "title": "User Statistics", "file": "user-statistics.md", "required": true },
     { "id": "privacy-and-security", "title": "Privacy and Security", "file": "privacy-and-security.md", "required": true },
+    { "id": "discoveries", "title": "Discoveries", "file": "discoveries.md", "required": false },
     { "id": "whats-new", "title": "What's New in This Version", "file": "whats-new.md", "required": true }
   ]
 }

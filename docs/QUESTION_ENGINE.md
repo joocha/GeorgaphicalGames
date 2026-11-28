@@ -77,7 +77,7 @@ If both `correct` and `fact` are given, they must agree; otherwise validation fa
 | GEO_RELATIONSHIP | map_multi | map_multi, options | yes | "Select every country the Mekong flows through." |
 | RESOURCE_IDENTIFICATION | map_single | map_single, options | no | "Which country mined the most cobalt in 2024? Tap it." / marked mine → mineral |
 
-Adding a type: add it to `QUESTION_TYPES` (`engine/question-types.js`) and to the `question_bank_question_type_valid` CHECK (new migration), add rendering in the template if it needs a new answer mode, and add tests.
+Adding a type: add it to `QUESTION_TYPES` (`engine/question-types.js`) and to the `question_bank_question_type_valid` CHECK (new migration), add rendering in the template if it needs a new answer mode, and add tests. Discovery needs nothing for a type that uses an existing answer mode; a new answer mode must also be handled in `roundContext()` ([DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#a-new-question-type)).
 
 ## Question generation and selection
 
@@ -171,6 +171,10 @@ A stored matching question (`question_bank.options` / `correct_answers`):
   "right": [{"id":"r1","label":"Australia"},{"id":"r2","label":"Chile"},{"id":"r3","label":"Argentina"},{"id":"r4","label":"China"}] }
 [{"left":"l1","right":"r1"},{"left":"l2","right":"r2"},{"left":"l3","right":"r3"}]
 ```
+
+## After the answer: Discovery (v2.4.0)
+
+Once a round is answered, the client asks `POST /api/discoveries {sessionId, round}` for related educational extras. The context comes from the question as served: its object, the objects in `fact_ref`, the correct answer's labels and its category. Nothing about answering, scoring or the answer response changes. See [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md).
 
 ## Multilingual support (prepared)
 
