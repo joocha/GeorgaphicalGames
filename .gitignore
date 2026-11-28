@@ -1,15 +1,35 @@
+# One ignore file for the whole repository (patterns apply in every
+# directory: root, backend/, docs-site/, tools/, web/).
+
+# Dependencies
 node_modules/
+
+# Build output, caches, coverage
+dist/
+build/
+coverage/
+.next/
+.cache/
 tools/map.json
+backend/src/generated/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS and editor temporary files
 .DS_Store
-*.yml
-*.yaml
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Secrets: never commit environment files (examples are fine)
 .env
 .env.*
+!.env.example
 
-# GitHub Actions workflows must be tracked
+# YAML is local-only, except the GitHub Actions workflows
+*.yml
+*.yaml
 !.github/workflows/*.yml
-backend/src/generated/
-tools/.cache/
-
-# Documentation site build output
-docs-site/dist/

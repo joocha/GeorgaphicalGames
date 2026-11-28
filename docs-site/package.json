@@ -11,7 +11,7 @@
     "build:release": "node tools/docs.js build --release",
     "generate": "node tools/docs.js generate",
     "preview": "node tools/docs.js preview",
-    "test": "node --test tools/test/"
+    "test": "node --test tools/test/*.test.js"
   },
   "engines": { "node": ">=20.19" }
 }
