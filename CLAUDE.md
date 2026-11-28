@@ -76,6 +76,7 @@ Before coding, check whether the request conflicts with a documented decision (t
 - `test/scoring.test.js`: scoring, multipliers, partial scoring and answer validation (unit).
 - `test/content.test.js`: content validation and fact derivation.
 - `test/levels.test.js`: levels, unlocking, question engine, duplicates, statistics, the internal API and the v1 → v2 upgrade (end to end on PGlite).
+- `test/tooling.test.js`: production database tooling (Prisma CLI pin and toolkit, config, health check migration list).
 - `test/discovery.test.js`: the Discovery engine, Discovery content, the shared Discovery API for every game, and the v2.3 → v2.4 upgrade.
 
 Add tests with every behavioural change. Also run `npm run content:check` after editing content. For UI changes, rebuild `index.html` and check it in a browser (see `docs/DEVELOPMENT_GUIDE.md`, "Browser check").

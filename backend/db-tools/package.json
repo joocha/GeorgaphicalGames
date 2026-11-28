@@ -1,0 +1,12 @@
+{
+  "name": "geography-game-db-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prisma CLI for running database migrations on the server. Kept out of the API's dependencies: install it only where migrations are run (npm run db:tools:install). See docs/DEVELOPMENT_GUIDE.md, 'Database tools on the server'.",
+  "engines": {
+    "node": "^20.19 || ^22.12 || >=24.0"
+  },
+  "dependencies": {
+    "prisma": "7.10.1"
+  }
+}

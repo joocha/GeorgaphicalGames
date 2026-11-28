@@ -10,8 +10,10 @@
 # Steps, each skipped when not needed:
 #   1. health check (prisma/checks/health_check.sql, read-only)
 #   2. pg_dump backup to ~/backups/ (always, before any change)
-#   3. temporary clone of the DEPLOYED commit (from the live checkout, so the
-#      database is never migrated ahead of the running code) + npm ci
+#   3. database tools: the pinned Prisma CLI in backend/db-tools/ (installed
+#      with `npm run db:tools:install` if missing). Runs from the live
+#      checkout, i.e. the deployed commit, so the database is never migrated
+#      ahead of the running code. The API's node_modules is not touched.
 #   4. pending migrations: stop the API, `prisma migrate deploy`
 #      If the schema exists but Prisma's history table doesn't (migrations
 #      were run by hand with psql), `migrate deploy` refuses (P3005). With
@@ -93,25 +95,27 @@ BACKUP="$BACKUP_DIR/geo-$(date +%F-%H%M%S).dump"
 pg_dump "$DATABASE_URL" -Fc -f "$BACKUP" || die "backup failed; nothing was changed"
 echo "Saved $BACKUP ($(du -h "$BACKUP" | cut -f1))"
 
-say "2/5 Temporary checkout of $DEPLOYED"
-TMP=$(mktemp -d /tmp/geo-repair.XXXXXX)
+say "2/5 Database tools (Prisma CLI for $DEPLOYED)"
 STOPPED=0
 cleanup() {
-  rm -rf "$TMP"
   # Never leave the API down because a step failed after stopping it.
   if [ "$STOPPED" -eq 1 ]; then echo "Starting $SERVICE again after an error..."; $SUDO $SYSTEMCTL start "$SERVICE" || true; fi
 }
 trap cleanup EXIT
-git clone --quiet --no-checkout "$APP_DIR" "$TMP/app"
-git -C "$TMP/app" checkout --quiet "$DEPLOYED"
-cd "$TMP/app/backend"
-npm ci --no-audit --no-fund --loglevel=error
+cd "$APP_DIR/backend"
+# The API is installed without dev dependencies, so it has no Prisma CLI.
+# Install only the pinned CLI into db-tools/ (separate node_modules).
+prisma() { node scripts/prisma.js "$@"; }
+if ! prisma --version >/dev/null 2>&1; then
+  npm run --silent db:tools:install --loglevel=error || die "could not install the database tools (npm run db:tools:install). Backup: $BACKUP"
+fi
+prisma --version | grep -E '^prisma ' || true
 
 say "3/5 Migrations"
 if [ "$NEEDS_BASELINE" = "t" ]; then
   echo "Baseline: checking that the database matches schema.prisma of $DEPLOYED ..."
   set +e
-  DRIFT=$(npx --no-install prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code 2>&1)
+  DRIFT=$(prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code 2>&1)
   DRIFT_CODE=$?
   set -e
   if [ "$DRIFT_CODE" -ne 0 ]; then
@@ -122,19 +126,19 @@ if [ "$NEEDS_BASELINE" = "t" ]; then
   [ "$OTHER_FAILS" -eq 0 ] || die "$OTHER_FAILS other health check(s) fail; not baselining. Backup: $BACKUP"
   echo "Schema matches and all other checks pass. Recording migrations as applied:"
   for m in $(ls prisma/migrations | grep -E '^[0-9]' | sort); do
-    npx --no-install prisma migrate resolve --applied "$m" >/dev/null 2>&1 \
-      || die "could not record $m (run: npx prisma migrate resolve --applied $m). Backup: $BACKUP"
+    prisma migrate resolve --applied "$m" >/dev/null 2>&1 \
+      || die "could not record $m (run: npm run prisma -- migrate resolve --applied $m). Backup: $BACKUP"
     echo "  recorded $m"
   done
 fi
-STATUS=$(npx --no-install prisma migrate status 2>&1 || true)
+STATUS=$(prisma migrate status 2>&1 || true)
 echo "$STATUS" | grep -E 'migration|Database schema|not yet been applied|up to date' || true
 if grep -qi 'failed' <<<"$STATUS"; then
   die "a migration is marked as failed; resolve it by hand (prisma migrate resolve). Backup: $BACKUP"
 elif grep -qi 'not yet been applied' <<<"$STATUS"; then
   echo "Pending migrations found: stopping $SERVICE so old code never runs on a half-migrated database."
   $SUDO $SYSTEMCTL stop "$SERVICE"; STOPPED=1
-  npx --no-install prisma migrate deploy
+  prisma migrate deploy
 elif ! grep -qi 'up to date' <<<"$STATUS"; then
   echo "$STATUS"
   die "could not read the migration status (see above); nothing was migrated. Backup: $BACKUP"

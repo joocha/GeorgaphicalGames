@@ -53,7 +53,9 @@ npm run build-map             # world-atlas → tools/map.json (then build-app e
 |---|---|
 | `npm test` | all test suites |
 | `npm run dev` / `npm start` | run the API |
-| `npm run db:validate` / `db:status` / `db:migrate:deploy` | Prisma schema and migrations |
+| `npm run db:validate` / `db:status` / `db:migrate:deploy` | Prisma schema and migrations (through `scripts/prisma.js`, see below) |
+| `npm run db:tools:install` | servers only: install the pinned Prisma CLI into `backend/db-tools/` |
+| `npm run prisma -- <args>` | any other Prisma CLI command, e.g. `npm run prisma -- migrate resolve --applied <name>` |
 | `npm run content:check` | validate `content/` (no DB) |
 | `npm run content:import` | validate and import into `DATABASE_URL` |
 | `npm run questions -- list [--status in_review] [--level hydro]` | review queue |
@@ -72,6 +74,21 @@ npm run build-map             # world-atlas → tools/map.json (then build-app e
 5. `npm test` applies all migrations to PGlite; add tests for new constraints. Optionally run `prisma/checks/schema_checks.sql` on a local Postgres.
 6. Document it in `docs/DATABASE_SCHEMA.md` (including rollback) and `docs/CHANGELOG.md`.
 
+### Database tools on the server
+
+The API is installed with `npm ci --omit=dev` (by `deploy.yml`, and servers may also have `npm config get omit` = `dev`), and the Prisma CLI is a devDependency, so the live checkout has **no Prisma CLI** (`npm run db:status` → `sh: prisma: command not found` before 2.4.0's tooling fix). The CLI (~250 MB with its engines) is not needed to run the API and stays out of its `node_modules`.
+
+Instead, `backend/db-tools/` is a separate, locked npm package containing only `prisma` at the exact version in `backend/package.json` (a test enforces this). On a server:
+```bash
+cd /home/projects/geographical-games/backend
+npm run db:tools:install      # once, and again when db-tools/package-lock.json changes; ~2 s
+npm run db:status             # now works
+```
+- `npm run db:*` and `scripts/repair.sh` call `scripts/prisma.js`, which uses `backend/node_modules/prisma` (development) or `backend/db-tools/node_modules/prisma` (server), refuses any other version than the pinned one, and prints the install command if neither is there.
+- `db-tools/node_modules` is git-ignored and outside `backend/node_modules`, so deploys (`git reset --hard`, `rm -rf node_modules`, `npm ci --omit=dev`) leave it alone and the API never loads it. `deploy.yml` still never migrates.
+- `prisma.config.js` is a plain object (no `import … from 'prisma/config'`), so it loads whichever of the two places the CLI comes from.
+- No second checkout is needed: the live checkout is the deployed commit, so migrations are never ahead of the running code.
+
 ## Testing
 
 `npm test` (63 tests in v2.0.0):
@@ -79,6 +96,7 @@ npm run build-map             # world-atlas → tools/map.json (then build-app e
 - `scoring.test.js`: scoring, multipliers, partial scoring, answer validation, unlock rules, projection.
 - `content.test.js`: content validity, fact derivation, rejection of contradictions.
 - `levels.test.js`: levels, progression, engine sessions, duplicates, stats, internal API, v1 → v2 upgrade.
+- `tooling.test.js`: Prisma CLI pins (development = server toolkit, never a runtime dependency), `prisma.config.js` loadable without the `prisma` package, db scripts through the wrapper, health check knows every migration.
 - `discovery.test.js` (v2.4.0): Discovery engine, content validation, the shared API for Level 1, Levels 2–5 and a new game, privacy, fallbacks, AI drafts, v2.3 → v2.4 upgrade.
 
 Adding a game, level, round, question type or subject? Follow the Discovery checklist in [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#13-developer-integration-guide).
@@ -142,19 +160,19 @@ psql "$DATABASE_URL" -c "SELECT count(*) FILTER (WHERE scoring_version IS NULL) 
 Open the Mini App: the home screen shows `Name (Score: … | Level: …)`. Existing players keep every level they had unlocked; their old scores appear ÷10. Players who still have the old page open get "Couldn't save this game" once (old-scale score rejected); reopening the Mini App fixes it.
 
 ### v2.4.0 deployment (manual steps, in this order)
-Migration `20261128000000_v2_4_discovery` only **creates three new tables** (`discovery_items`, `discovery_item_translations`, `discovery_views`). It touches no existing table, so it can run while the v2.3.0 API is running, and v2.3.0 keeps working on the migrated database. Then import the Discovery content. Without the content, v2.4.0 runs normally and simply shows no Discoveries.
+Migration `20261128000000_v2_4_discovery` only **creates three new tables** (`discovery_items`, `discovery_item_translations`, `discovery_views`). It touches no existing table, so it is safe with either the v2.3.0 or the v2.4.0 API running: v2.3.0 ignores the tables, and v2.4.0 without them (or without content) plays normally and shows no Discoveries. Run it in the **live checkout** once it has the v2.4.0 code (it needs the database tools above; no second checkout):
 ```bash
-# On the server, as the deploy user, BEFORE v2.4.0 reaches main:
-set -a; . /home/projects/geographical-games/backend/.env; set +a        # DATABASE_URL
+cd /home/projects/geographical-games/backend                             # the deployed v2.4.0 checkout
+set -a; . ./.env; set +a                                                  # DATABASE_URL (for pg_dump/psql)
 pg_dump "$DATABASE_URL" -Fc -f ~/backup-before-v2.4.0-$(date +%F).dump   # 1. backup
-git clone --depth 1 --branch <v2.4.0 branch or tag> <repo URL> /tmp/geo-v24  # 2. separate checkout
-cd /tmp/geo-v24/backend && npm ci
-npm run db:status                                                         # 3. expect 1 pending: 20261128000000_*
+npm run db:tools:install                                                  # 2. Prisma CLI into db-tools/ only
+npm run db:status                                                         # 3. expect 1 pending: 20261128000000_v2_4_discovery
 npm run db:migrate:deploy                                                 # 4. migrate (API may keep running)
+npm run db:status                                                         #    "Database schema is up to date!"
 npm run content:check && npm run content:import                           # 5. 59 Discovery items (questions unchanged)
-cd ~ && rm -rf /tmp/geo-v24
+psql "$DATABASE_URL" -X -f prisma/checks/health_check.sql                 # 6. "6 of 6 applied", "59 verified (35 on the map)"
 ```
-Then merge v2.4.0 into `main`; the workflow deploys the code and restarts the service. Before merging, freeze the public documentation with the deploy date (`node docs-site/tools/docs.js freeze 2.4.0 --date <YYYY-MM-DD>`), otherwise the documentation step of the deploy fails and the 2.3.0 documentation stays online ([RELEASE_PROCESS.md](RELEASE_PROCESS.md)).
+No restart is needed: the API reads the new tables on the next request. `bash scripts/repair.sh` does steps 1–6 (and a restart) in one go. Before merging, freeze the public documentation with the deploy date (`node docs-site/tools/docs.js freeze 2.4.0 --date <YYYY-MM-DD>`), otherwise the documentation step of the deploy fails and the 2.3.0 documentation stays online ([RELEASE_PROCESS.md](RELEASE_PROCESS.md)).
 
 Verify after deploy:
 ```bash
@@ -182,7 +200,7 @@ This prints one row per check (`OK` / `FAIL` / `INFO`) and a `SUMMARY`: migratio
 bash backend/scripts/repair.sh          # asks before changing anything; --yes to skip the prompt
 ```
 1. `pg_dump` backup to `~/backups/geo-<date>.dump` (always, before any change).
-2. A temporary clone of the **deployed** commit, taken from the live checkout, so the database is never migrated ahead of the running code. The live checkout has no Prisma CLI (`npm ci --omit=dev`), which is why the clone is needed.
+2. The database tools: the pinned Prisma CLI in `backend/db-tools/` ([Database tools on the server](#database-tools-on-the-server)), installed with `npm run db:tools:install` if missing. Everything runs in the live checkout, which is the deployed commit, so the database is never migrated ahead of the running code. (Until 2.4.0 the script made a temporary clone and ran `npm ci` there, which failed on servers with `npm config get omit` = `dev`.)
 3. Pending migrations: stop the API, then `prisma migrate deploy`. A failed migration, or a status it can't read, stops the script and leaves the database unchanged.
 4. `npm run content:import` (idempotent).
 5. Restart the service, wait for `/api/health`, run the health check again; exit 1 if anything still fails. If a step fails after the API was stopped, the API is started again.
@@ -210,6 +228,8 @@ Why not a single SQL file: migrations must go through `prisma migrate deploy` so
 | `/api/internal/*` → 503 | `INTERNAL_API_TOKEN` unset or shorter than 32 characters |
 | Level 2–5 "Couldn't start the game" | no questions in the database (`409 no_questions`): `bash backend/scripts/repair.sh` (runs the content import) |
 | Anything unclear after a deploy | `bash backend/scripts/repair.sh --check` |
+| `npm run db:status` → `sh: prisma: command not found` or "Prisma CLI x.y.z is not installed" | the API is installed without dev dependencies: `npm run db:tools:install` ([Database tools on the server](#database-tools-on-the-server)) |
+| `db:tools:install` succeeds but `migrate` can't find its engine | the CLI's install script was blocked or couldn't download the engine: check `npm config get ignore-scripts` (must be `false`) and outbound HTTPS, then run `npm run db:tools:install` again |
 
 ## Coding conventions
 See `CLAUDE.md`. In short: plain SQL with parameters; pure logic in `src/engine/`; additive migrations; codes not enums; backend decides scores and unlocks; every behaviour change comes with tests and docs.

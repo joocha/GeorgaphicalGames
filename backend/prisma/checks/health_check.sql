@@ -20,7 +20,7 @@ DECLARE
     expected text[] := ARRAY[
         '20261111000000_init', '20261111000100_seed_game_catalog',
         '20261117000000_v2_levels_question_engine', '20261117000100_seed_levels',
-        '20261118000000_v2_1_score_progression'];
+        '20261118000000_v2_1_score_progression', '20261128000000_v2_4_discovery'];
     m text; ok boolean; v text; r record; missing text[] := '{}';
     rep text[] := '{}';   -- rows: status|check|detail
 BEGIN
@@ -115,6 +115,17 @@ BEGIN
         EXECUTE $q$SELECT count(*) FROM geo_objects WHERE verification_status = 'verified'$q$ INTO v;
         rep := rep || concat_ws('|', CASE WHEN v::int > 0 THEN 'OK' ELSE 'FAIL' END, 'knowledge objects', v || ' verified'
                 || CASE WHEN v::int > 0 THEN '' ELSE ' -> npm run content:import' END);
+    END IF;
+
+    -- 6b. Discovery content (v2.4.0). Optional for gameplay: without items the
+    -- games run normally and show no Discoveries, so this is never a FAIL.
+    IF to_regclass('discovery_items') IS NOT NULL THEN
+        EXECUTE $q$SELECT count(*) FILTER (WHERE verification_status = 'verified' AND is_active)
+                       || ' verified (' || count(*) FILTER (WHERE verification_status = 'verified' AND is_active AND lat IS NOT NULL)
+                       || ' on the map), ' || count(*) FILTER (WHERE verification_status = 'in_review') || ' waiting for review'
+                     FROM discovery_items$q$ INTO v;
+        rep := rep || concat_ws('|', CASE WHEN v LIKE '0 verified%' THEN 'INFO' ELSE 'OK' END, 'discoveries',
+                v || CASE WHEN v LIKE '0 verified%' THEN ' -> npm run content:import' ELSE '' END);
     END IF;
 
     -- 7. Information (never FAIL).

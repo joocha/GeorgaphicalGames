@@ -34,6 +34,15 @@ A shared Discovery System for every game: after each answered round, a few short
 ### Deployment
 Manual: `pg_dump`, `npm run db:migrate:deploy` (safe while v2.3.0 runs), `npm run content:import`, then merge. Freeze the 2.4.0 documentation with the deploy date before merging. Steps: [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#v240-deployment-manual-steps-in-this-order).
 
+### Fixes (deployment tooling, 2026-11-29; no player-visible change, no version bump)
+- **`npm run db:status` / `db:migrate:deploy` failed on the server with `sh: prisma: command not found`.** Cause: `prisma` is a devDependency, and the live checkout is installed with `npm ci --omit=dev` (deploy.yml; the server's npm config also has `omit=dev`), so it never has the CLI. The documented temporary-clone workaround and `repair.sh` ran plain `npm ci`, which the same `omit=dev` config also strips.
+- New `backend/db-tools/` (own `package.json` + lockfile, only `prisma@7.10.1` as a regular dependency) and `npm run db:tools:install`. The API's `node_modules` stays without the CLI.
+- `backend/scripts/prisma.js`: the `db:*` scripts and `repair.sh` find the CLI in `node_modules` (development) or `db-tools/node_modules` (server), and require the pinned version. New script `npm run prisma -- <args>`.
+- `prisma.config.js`: plain object instead of `defineConfig` from `prisma/config`, so it loads with the CLI from either place.
+- `scripts/repair.sh`: no temporary clone; runs in the live (deployed) checkout and installs the toolkit if missing.
+- `prisma/checks/health_check.sql`: expects the v2.4.0 migration (it reported "5 of 5" after 6 were applied) and reports Discovery content.
+- New `test/tooling.test.js` (4 tests). `npm test`: 115 passing. Simulated production on PGlite (`npm_config_omit=dev`, `npm ci --omit=dev`): `db:status` gives the install hint; after `db:tools:install`, a v2.3.0 database shows 1 pending migration, `db:migrate:deploy` applies it, `content:import` loads 59 items; `repair.sh --yes` does the same end to end without a clone; the API's `node_modules` never contains `prisma`.
+
 ### Known issues
 - English only (the data model and fallback for other languages are ready).
 - Rivers and other line/area objects are shown as cards; highlighting their geometry from a Discovery is not implemented.
