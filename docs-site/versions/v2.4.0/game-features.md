@@ -55,7 +55,7 @@ The share message contains the result, for example "I found 8/10 countries (98 p
 
 - The map is an interactive world map of countries (source: Natural Earth).
 - **Answering on the map:** tap a country to answer; in multi-select questions, tap countries to select or unselect them, then tap Check.
-- **Background layers (Levels 2–5):** the **Rivers** and **Lakes** buttons turn river and lake layers on and off. Layers load only when they are first needed.
+- **Map Layers (Levels 2–5):** the **Map Layers** button at the top right of the map opens a small list. Tap **Rivers** or **Lakes** to switch that layer on or off; both can be on at once, and the list stays open until you tap outside it or the button again. **Terrain / Mountains**, **Roads**, **Regions** and **Cities** are listed as "Soon" and can't be switched on yet. Layers load only when they are first needed and never change your answers or points.
 - **Re-centre (Levels 2–5):** the **⤢** button returns the map to the question's view.
 - **Reveal after answering:** correct countries in green, wrong picks in red, missed countries in light green, with labels. A river, lake or marked place is highlighted and named.
 - Very small countries (micro-states) cannot be tapped on this world map.

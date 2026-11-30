@@ -21,6 +21,7 @@ to point the documentation reviewer at pages that need updating.
 
 ## Improvements
 
+- Map Layers: in Levels 2–5, one "Map Layers" button at the top right of the map replaces the separate Rivers and Lakes buttons. It opens a small list where you can switch Rivers and Lakes on or off, together or separately. Terrain / Mountains, Roads, Regions and Cities are listed as "Soon" and can't be switched on yet. Layers never change your answers or points.
 - "📍 Show on map" in a Discovery moves the map to the place. Telegram's Back button closes an open Discovery before it leaves the game.
 - Discoveries you haven't seen yet are preferred, and the same Discovery isn't shown twice in one game.
 
@@ -44,6 +45,7 @@ to point the documentation reviewer at pages that need updating.
 
 ## Notes for Documentation
 
+- Map Layers panel replaces the Rivers/Lakes buttons (Levels 2–5): game-features and levels-guide in the 2.4.0 draft are updated; check whats-new when generating. Don't present the "Soon" layers as available.
 - New public page needed: Discoveries (what they are, map vs cards, no points, links and pictures, history).
 - game-features (new feature; remove nothing), game-rules (Discoveries don't affect rounds or points), faq, privacy-and-security (we store which Discoveries you saw/opened; pictures load from Wikimedia Commons; Read more opens outside the game), whats-new.
 - Developer reference: docs/DISCOVERY_SYSTEM.md.

@@ -141,6 +141,17 @@ h1{margin:2px 0 6px;font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .mapbtns{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:2}
 .mapbtns button{background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:9px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--hint);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .mapbtns button.on{color:var(--accent)}
+.mapbtns .lyr{display:flex;align-items:center;gap:5px}
+.mapbtns .lyr svg{width:14px;height:14px;flex:none}
+.lpanel{position:absolute;right:8px;top:44px;z-index:3;min-width:184px;max-height:calc(100% - 52px);overflow:auto;display:flex;flex-direction:column;
+  padding:4px;background:var(--bg);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.lpanel button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:none;font-size:14px;font-weight:600;text-align:left}
+.lpanel button:not(:disabled):active{background:var(--bg2)}
+.lpanel button:disabled{cursor:default;color:var(--hint)}
+.lpanel small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.lpanel .ck{width:18px;height:18px;flex:none;border-radius:5px;border:2px solid var(--edge);display:grid;place-items:center}
+.lpanel [aria-checked="true"] .ck{background:var(--accent);border-color:var(--accent)}
+.lpanel [aria-checked="true"] .ck::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid var(--accent-text);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .opts.multi .opt.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--bg2))}
 .pairs{display:flex;flex-direction:column;gap:6px}
 .pairs label{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;font-weight:600;font-size:14px}
@@ -367,11 +378,17 @@ let PATHS="";MAP.forEach(c=>PATHS+=`<path class="c" data-n="${esc(c.name)}" d="$
 // layers/*.json so a rebuilt file is never served from a stale cache.
 const LAYER_BASE=/*LAYERBASE*/"layers/",LAYER_HASH=/*LAYERHASH*/{};
 // zoom = 1000 / visible map width: 1 = the whole world; the engine allows about 0.7 to 55.
-// kind: "line" | "area" (styles: CSS .L-<id>). toggle: player button in Levels 2-5.
+// kind: "line" | "area" | "point" (styles: CSS .L-<id>). source: null = no data yet
+// (can't be shown). toggle: listed in the Map Layers panel (Levels 2-5).
 // interactive: taps on its features reach map.onFeature() (none yet).
 const LAYERS={
   rivers:{name:"Rivers",kind:"line",source:{provider:"static",path:"rivers.json"},minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
   lakes:{name:"Lakes",kind:"area",source:{provider:"static",path:"lakes.json"},minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
+  // Planned: listed in the Map Layers panel as "Soon" until they get a source.
+  terrain:{name:"Terrain / Mountains",kind:"area",source:null,minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
+  roads:{name:"Roads",kind:"line",source:null,minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
+  regions:{name:"Regions",kind:"area",source:null,minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
+  cities:{name:"Cities",kind:"point",source:null,minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
 };
 Object.keys(LAYERS).forEach(id=>LAYERS[id].id=id);
 // A layer the backend names but this page doesn't know (a newer question on an
@@ -479,7 +496,7 @@ function makeMap(host,onTap){
     setInteractive(on){mode=on;pts.clear();g0=null;host.classList.toggle("pz",!!on)},
     // Shows or hides a layer; `user` remembers the player's own toggle.
     // The wish is recorded before loading, so the last call wins even if an earlier one is still loading.
-    async showLayer(name,on,{user}={}){const d=layerDef(name);if(!d)throw new Error("layer "+name);
+    async showLayer(name,on,{user}={}){const d=layerDef(name);if(!d||(on&&!d.source))throw new Error("layer "+name+(d?" has no data":""));
       const st=layerState[name]||(layerState[name]={user:false,on:false,fx:false});if(user!==undefined)st.user=user;st.on=!!on;
       if(on&&!layerEls[name])await mount(d);
       syncLayer(name)},
@@ -793,7 +810,7 @@ function afterResult(d,el){
    point (POST /sessions/:id/answers). The client only displays. */
 let EG=null;
 function resetGameMap(){gameMap.setInteractive(false);gameMap.clear();Object.keys(LAYERS).forEach(n=>gameMap.showLayer(n,false,{user:false}).catch(()=>{}));
-  const b=$("gameMap").querySelector(".mapbtns");if(b)b.remove()}
+  $("gameMap").querySelectorAll(".mapbtns,.lpanel").forEach(el=>el.remove())}
 function leaveEngine(){if(!EG||EG.done)return;EG.done=true;api("POST",`/sessions/${EG.sid}/abandon`).catch(()=>{})}
 async function startEngine(l){
   if(starting)return;starting=true;
@@ -805,13 +822,35 @@ async function startEngine(l){
   }catch(e){toast(e.code==="level_locked"?e.message:"Couldn't start the game. Please try again.");haptic("error")}
   finally{starting=false}
 }
+// Map controls (Levels 2-5): one "Map Layers" button with a panel listing every
+// LAYERS entry with toggle:true, and the fit button. The panel only switches the
+// player's own layers (showLayer user state); question layers and highlights are
+// unaffected. Layers without data yet are listed as "Soon" and can't be switched on.
+const LAYERS_ICON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8.5l10 5.5 10-5.5z"/><path d="m2 13.5 10 5.5 10-5.5"/></svg>`;
 function mapButtons(){const host=$("gameMap");const w=document.createElement("div");w.className="mapbtns";
-  w.innerHTML=Object.values(LAYERS).filter(d=>d.toggle).map(d=>`<button data-l="${d.id}">${esc(d.name)}</button>`).join("")+`<button data-fit>⤢</button>`;
-  w.onclick=async e=>{const b=e.target.closest("button");if(!b)return;haptic("tap");
-    if(b.dataset.fit!==undefined){focusQ(EG.qs[EG.i]);return}
-    const n=b.dataset.l,on=!gameMap.layerOn(n);b.classList.toggle("on",on);
-    try{await gameMap.showLayer(n,on,{user:on})}catch(err){b.classList.remove("on");toast("Couldn't load the map layer")}};
-  host.appendChild(w)}
+  w.innerHTML=`<button class="lyr" aria-haspopup="true" aria-expanded="false" aria-controls="lpanel">${LAYERS_ICON}Map Layers</button><button data-fit aria-label="Back to the question">⤢</button>`;
+  const p=document.createElement("div");p.className="lpanel";p.id="lpanel";p.setAttribute("role","menu");p.setAttribute("aria-label","Map Layers");p.hidden=true;
+  p.innerHTML=Object.values(LAYERS).filter(d=>d.toggle).map(d=>`<button role="menuitemcheckbox" data-l="${d.id}" aria-checked="false"${d.source?"":` disabled aria-disabled="true"`}><span>${esc(d.name)}</span>${d.source?`<i class="ck"></i>`:`<small>Soon</small>`}</button>`).join("");
+  w.onclick=e=>{const b=e.target.closest("button");if(!b)return;haptic("tap");
+    if(b.dataset.fit!==undefined){layerMenu(false);focusQ(EG.qs[EG.i]);return}
+    layerMenu(p.hidden)};
+  p.onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;haptic("tap");
+    const n=b.dataset.l,on=!gameMap.layerOn(n);b.setAttribute("aria-checked",on);
+    try{await gameMap.showLayer(n,on,{user:on})}catch(err){toast("Couldn't load the map layer");try{await gameMap.showLayer(n,false,{user:false})}catch(_){}}
+    layerMenuSync()};
+  host.appendChild(w);host.appendChild(p);layerMenuSync()}
+// The panel's ticks and the button's accent always show the player's own layer state.
+function layerMenuSync(){const p=$("lpanel"),b=document.querySelector("#gameMap .lyr");if(!p||!b)return;let any=false;
+  p.querySelectorAll("[data-l]").forEach(r=>{const on=gameMap.layerOn(r.dataset.l);any=any||on;r.setAttribute("aria-checked",on)});b.classList.toggle("on",any)}
+function layerMenu(open){const p=$("lpanel"),b=document.querySelector("#gameMap .lyr");if(!p||!b)return;
+  p.hidden=!open;b.setAttribute("aria-expanded",open);if(open)layerMenuSync()}
+// Outside tap closes the panel. A tap on the map that closes it does only that,
+// so closing the panel can never answer a map question by accident.
+let swallowMapTap=false;
+document.addEventListener("pointerdown",e=>{swallowMapTap=false;const p=$("lpanel");if(!p||p.hidden||e.target.closest(".mapbtns,.lpanel"))return;
+  layerMenu(false);swallowMapTap=!!e.target.closest("#gameMap")},true);
+$("gameMap").addEventListener("click",e=>{if(swallowMapTap){swallowMapTap=false;e.stopPropagation();e.preventDefault()}},true);
+addEventListener("keydown",e=>{if(e.key==="Escape")layerMenu(false)});
 function engineHeader(){
   $("dots").innerHTML=EG.qs.map((_,i)=>`<i class="${EG.res[i]===true?"ok":EG.res[i]===false?"no":i===EG.i?"now":""}"></i>`).join("");
   $("pts").textContent=fmt(EG.score);$("streak").hidden=EG.streak<2;$("streak").textContent=`🔥 ${EG.streak}`}

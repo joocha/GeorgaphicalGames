@@ -78,7 +78,7 @@ All nine types are supported by one engine ([QUESTION_ENGINE.md](QUESTION_ENGINE
 - Boundaries (all levels): zoom stays between 18 and 1,400 map units wide, and the view's centre stays on the map, so the map can't be pushed out of sight.
 
 **Decision (2026-11-18): pinch-to-zoom in Level 1.** Previous: Level 1 kept its original fixed zoom (v2.0.0). New: touch-only two-finger pinch/pan (`setInteractive("pinch")`); one-finger taps, the round's fitted view, the mouse and the wheel stay exactly as before. Reason: small countries are hard to tap on phones. Implication: client-only. Scoring, answers and results are unchanged, and there's no migration.
-- **Rivers** / **Lakes** buttons turn background layers on and off. Layers load only when first needed.
+- **Map Layers** button (top right, Levels 2–5): opens a small panel listing the map layers; tapping a layer switches it on or off without closing the panel, and several can be on at once. Available: **Rivers**, **Lakes**. Listed as "Soon" and not selectable yet: Terrain / Mountains, Roads, Regions, Cities. A tap outside, the button again, Escape or ⤢ closes the panel; a tap on the map that closes it does nothing else (it can't answer a question). The player's layers stay on across rounds and reset when the game ends. Layers load only when first needed and never affect answers or points.
 - After answering: correct countries green, wrong picks red, missed ones light green, labels shown; the object (river, lake or marker) is highlighted and named; the explanation and source appear.
 
 ## Discoveries ✅ (v2.4.0)
