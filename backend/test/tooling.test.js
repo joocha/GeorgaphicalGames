@@ -75,7 +75,13 @@ test('background layer files are well-formed and their terrain tiles match their
   const { createHash } = await import('node:crypto');
   const dir = new URL('../../layers/', import.meta.url);
   const inMap = ([x, y]) => x >= 0 && x <= 1000 && y >= 0 && y <= 500;
-  for (const id of ['terrain', 'roads', 'regions', 'cities']) {
+  const files = ['terrain', 'roads', 'regions', 'cities'];
+  // Detail files named in `more` (loaded when the player zooms in) follow the same rules.
+  for (const id of [...files]) for (const m of JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')).more || []) {
+    assert.ok(Number.isFinite(m.from) && /^[a-z0-9_-]+\.json$/.test(m.path), `${id} more`);
+    files.push(m.path.replace(/\.json$/, ''));
+  }
+  for (const id of files) {
     const data = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'));
     assert.ok(!Array.isArray(data), `${id}: object format, not rivers/lakes features`);
     for (const l of data.lines || []) assert.ok(Number.isFinite(l.t) && /^M/.test(l.d), `${id} line`);

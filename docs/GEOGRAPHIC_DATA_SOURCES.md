@@ -24,7 +24,8 @@ Attribution shown to players: every answer shows its source name and data year. 
 |---|---|---|
 | `index.html` → `const MAP` | country SVG paths in map coordinates + neighbours | `tools/build-map.js` (world-atlas TopoJSON) |
 | `layers/rivers.json`, `layers/lakes.json` | `[{i, d, b}]`: id, SVG path, bbox; no names | `tools/build-layers.js` (Natural Earth GeoJSON) |
-| `layers/terrain.json`, `roads.json`, `regions.json`, `cities.json` | `{lines: [{t, d}], points: [[x, y, t, c, name]], labels: [[x, y, t, name]], raster: {levels}}`; `t` = Natural Earth `min_zoom`/`min_label`; no ids | `tools/build-geo-layers.js` (Natural Earth GeoJSON and SR_50M GeoTIFF) |
+| `layers/terrain.json`, `roads.json`, `regions.json`, `cities.json` | `{lines: [{t, d}], points: [[x, y, t, c, name]], labels: [[x, y, t, name]], raster: {levels}, more: [{from, path}]}`; `t` = Natural Earth `min_zoom`/`min_label`; no ids | `tools/build-geo-layers.js` (Natural Earth GeoJSON and SR_50M GeoTIFF) |
+| `layers/roads-detail.json`, `regions-detail.json`, `cities-detail.json` | same keys, the tiers with `t` ≥ 5 (loaded when the player zooms in) | `tools/build-geo-layers.js` |
 | `layers/terrain/<level>/<col>_<row>.png` | shaded relief as transparent black/white palette PNGs (level 0: 1350×675, level 1: 8×4 tiles of 675 px) | `tools/build-geo-layers.js` |
 | `backend/content/layers-index.json` | content key → feature id + bbox | `tools/build-layers.js` |
 | `backend/content/map-countries.json` | country names on the map + neighbours | `tools/build-app.js` |

@@ -12,6 +12,8 @@
 //   points: [[x, y, t, c, n]]  map coordinates, threshold, class, name
 //   labels: [[x, y, t, n]]     label-only points (region names)
 //   raster: {levels: [{w, h, cols, rows, path, tiles: {"c_r": hash}}]}
+//   more:   [{from, path}]     a file with the same keys holding the tiers
+//                              t >= from, loaded when the player zooms in that far
 // t is Natural Earth's own min_zoom / min_label, in web-map zoom units; the
 // client converts its view to the same unit (docs/SYSTEM_ARCHITECTURE.md,
 // "Map layers"). Projection as everywhere: x = (lon+180)*1000/360, y = (90-lat)*1000/360.
@@ -197,12 +199,34 @@ const layers = {
   },
 };
 
+// Detail split (low bandwidth): features with t >= DETAIL_FROM go into
+// <id>-detail.json, which the client loads only when the player first zooms in
+// that far. The main file names it in `more: [{from, path}]`. Terrain stays in
+// one file (its points are small; its raster is tiled already).
+const DETAIL_FROM = 5;
+function split(data) {
+  const base = { ...data }, detail = {};
+  if (data.lines) { base.lines = data.lines.filter((l) => l.t < DETAIL_FROM); detail.lines = data.lines.filter((l) => l.t >= DETAIL_FROM); }
+  if (data.points) { base.points = data.points.filter((p) => p[2] < DETAIL_FROM); detail.points = data.points.filter((p) => p[2] >= DETAIL_FROM); }
+  if (data.labels) { base.labels = data.labels.filter((p) => p[2] < DETAIL_FROM); detail.labels = data.labels.filter((p) => p[2] >= DETAIL_FROM); }
+  return { base, detail };
+}
 const only = process.argv.slice(2);
+const n = (data, k) => (data[k] && data[k].length ? `${data[k].length} ${k}` : null);
 for (const [id, build] of Object.entries(layers)) {
   if (only.length && !only.includes(id)) continue;
   const data = build();
-  const dest = path.join(OUT, `${id}.json`);
-  fs.writeFileSync(dest, JSON.stringify(data));
-  const n = (k) => (data[k] ? `${data[k].length} ${k}` : null);
-  console.log(`${id}: ${[n('lines'), n('points'), n('labels')].filter(Boolean).join(', ')}; ${fs.statSync(dest).size} bytes`);
+  const dest = path.join(OUT, `${id}.json`), detailDest = path.join(OUT, `${id}-detail.json`);
+  fs.rmSync(detailDest, { force: true });
+  if (id === 'terrain') {
+    fs.writeFileSync(dest, JSON.stringify(data));
+  } else {
+    const { base, detail } = split(data);
+    base.more = [{ from: DETAIL_FROM, path: `${id}-detail.json` }];
+    fs.writeFileSync(dest, JSON.stringify(base));
+    fs.writeFileSync(detailDest, JSON.stringify(detail));
+    console.log(`${id}-detail: ${['lines', 'points', 'labels'].map((k) => n(detail, k)).filter(Boolean).join(', ')}; ${fs.statSync(detailDest).size} bytes`);
+  }
+  const main = JSON.parse(fs.readFileSync(dest, 'utf8'));
+  console.log(`${id}: ${['lines', 'points', 'labels'].map((k) => n(main, k)).filter(Boolean).join(', ')}; ${fs.statSync(dest).size} bytes`);
 }

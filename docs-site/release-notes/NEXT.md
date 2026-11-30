@@ -22,6 +22,7 @@ to point the documentation reviewer at pages that need updating.
 
 ## Improvements
 
+- Map layers load faster on slow connections: smaller places and finer boundaries download only when you zoom in, and a spinner shows while a layer is loading. If a layer can't load, the game tells you and everything else keeps working.
 - Map Layers: in Levels 2–5, one "Map Layers" button at the top right of the map replaces the separate Rivers and Lakes buttons. It opens a small list where you can switch layers on or off, several at once: Rivers, Lakes, Terrain / Mountains, Roads, Regions and Cities. Layers never change your answers or points.
 - "📍 Show on map" in a Discovery moves the map to the place. Telegram's Back button closes an open Discovery before it leaves the game.
 - Discoveries you haven't seen yet are preferred, and the same Discovery isn't shown twice in one game.

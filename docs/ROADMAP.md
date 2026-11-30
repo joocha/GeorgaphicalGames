@@ -29,6 +29,7 @@ Last updated: 2026-11-28 (v2.3.0 live; v2.4.0 Discovery System implemented and t
 | **Map layer architecture, phase 1: layer registry, data providers, zoom ranges, content-hashed layer URLs (no visual change)** | v2.4.0 (not deployed) |
 | **Map layers, phase 2: Map Layers button and panel (Rivers, Lakes; Terrain, Roads, Regions, Cities listed as "Soon")** | v2.4.0 (not deployed) |
 | **Map layers, phase 3: Terrain / Mountains, Roads, Regions, Cities from Natural Earth; zoom tiers; names after answering; terrain detail tiles per visible area** | v2.4.0 (not deployed) |
+| **Map layers, phase 4: detail files loaded on zoom (low bandwidth), loading spinner, failure back-off; regression, performance and error-handling checks** | v2.4.0 (not deployed) |
 | **Unlocking by lifetime score (1,000 / 3,000 / 6,000 / 10,000), `user_profiles.level`, name line with score and level** | v2.1.0 |
 
 ## Current stage
@@ -74,4 +75,4 @@ Phase A (platform foundation) and Phase B (question engine) are complete. Phases
 
 ## Future improvements
 
-Map layers, next phases: mountain range outlines (`geography_regions_polys`); localized layer names; new layers through the `LAYERS` registry; viewport-based loading if a layer gets too large for one file; MapLibre GL / vector tiles (roads, cities, terrain) if layers grow beyond what SVG handles comfortably, which needs a tile source chosen under its usage policy and approval for any paid service; PostGIS if spatial queries become necessary; a staging environment; Prisma drift check in CI.
+Map layers, next phases: smaller Roads base file (spatial split, or main roads only below zoom 4); Safari/WebKit and real-device checks; an automated browser test job for the map; mountain range outlines (`geography_regions_polys`); localized layer names; new layers through the `LAYERS` registry; viewport-based loading if a layer gets too large for one file; MapLibre GL / vector tiles (roads, cities, terrain) if layers grow beyond what SVG handles comfortably, which needs a tile source chosen under its usage policy and approval for any paid service; PostGIS if spatial queries become necessary; a staging environment; Prisma drift check in CI.

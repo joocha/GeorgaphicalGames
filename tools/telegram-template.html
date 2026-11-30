@@ -168,6 +168,10 @@ h1{margin:2px 0 6px;font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .lpanel .ck{width:18px;height:18px;flex:none;border-radius:5px;border:2px solid var(--edge);display:grid;place-items:center}
 .lpanel [aria-checked="true"] .ck{background:var(--accent);border-color:var(--accent)}
 .lpanel [aria-checked="true"] .ck::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid var(--accent-text);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.lpanel .busy .ck{background:none!important;border-color:var(--accent);border-top-color:transparent;border-radius:50%;animation:lspin .8s linear infinite}
+.lpanel .busy .ck::after{display:none}
+@keyframes lspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lpanel .busy .ck{animation:none}}
 .opts.multi .opt.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--bg2))}
 .pairs{display:flex;flex-direction:column;gap:6px}
 .pairs label{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;font-weight:600;font-size:14px}
@@ -461,20 +465,28 @@ function makeMap(host,onTap){
   const syncLayer=id=>{const g=layerEls[id],st=layerState[id];if(!g)return;const d=LAYERS[id],z=mapZoom();
     const on=!!(st&&st.on)&&(st.fx||inRange(d,z));if(g._on!==on){g._on=on;g.style.display=on?"":"none";if(g._lab)g._lab.style.display=on?"":"none"}
     // Feature tiers: shown from their own threshold (t + zoomOffset).
-    if(on&&g._tiers){const off=d.zoomOffset||0;g._tiers.forEach(el=>{const v=z>=el._t+off;if(el._on!==v){el._on=v;el.style.display=v?"":"none"}})}};
+    if(on&&g._tiers){const off=d.zoomOffset||0;g._tiers.forEach(el=>{const v=z>=el._t+off;if(el._on!==v){el._on=v;el.style.display=v?"":"none"}})}
+    // Detail files (low bandwidth): loaded once, half a zoom level before they're
+    // needed; a failed one is retried after 30 s at the earliest, never every frame.
+    if(on&&g._more)g._more.forEach(m=>{if(m.state||z<m.from+(d.zoomOffset||0)-.5||Date.now()<(m.retry||0))return;m.state="loading";
+      GeoData.load({provider:d.source.provider,path:m.path}).then(data=>{m.state="done";if(layerEls[id]===g){addParts(g,data);syncLayer(id);layoutSoon()}},
+        ()=>{m.state=null;m.retry=Date.now()+30000})})};
   const PT=(x,y)=>`M${x} ${y}h.01`;
-  const render=(d,data,g)=>{
-    if(Array.isArray(data)){g.innerHTML=data.map(f=>`<path data-i="${esc(f.i)}" d="${esc(f.d)}"/>`).join("");return}
-    let h="";
-    if(data.raster)h+=`<g class="r0"></g><g class="r1"></g>`;
+  // Appends lines and points (one path per threshold and class: dots of constant
+  // screen size) and keeps the layer's names in g._data, most important first.
+  const addParts=(g,data)=>{let h="";
     (data.lines||[]).forEach(l=>h+=`<path data-t="${+l.t}" d="${esc(l.d)}"/>`);
-    // Points: one path per (threshold, class), dots of constant screen size.
     const groups={};(data.points||[]).forEach(p=>{const k=Math.floor(p[2]*2)/2+"|"+p[3];(groups[k]=groups[k]||[]).push(PT(p[0],p[1]))});
     Object.keys(groups).forEach(k=>{const[t,c]=k.split("|");h+=`<path class="p c${c}" data-t="${t}" d="${groups[k].join("")}"/>`});
-    g.innerHTML=h;g._tiers=[...g.querySelectorAll("[data-t]")];g._tiers.forEach(el=>el._t=+el.dataset.t);
-    if(data.raster){const l0=data.raster.levels[0];g.querySelector(".r0").innerHTML=`<image href="${esc(GeoData.asset(d.source,l0.path+"0_0.png",l0.tiles["0_0"]))}" x="0" y="0" width="1000" height="500" preserveAspectRatio="none"/>`}
-    if(data.points||data.labels){g._lab=document.createElementNS(NS,"g");g._lab.setAttribute("class","lab-"+d.id);labG.appendChild(g._lab)}
-    g._data=data};
+    g.insertAdjacentHTML("beforeend",h);g._tiers=[...g.querySelectorAll("[data-t]")];g._tiers.forEach(el=>el._t=+el.dataset.t);
+    g._data.points=g._data.points.concat(data.points||[]);g._data.labels=g._data.labels.concat(data.labels||[])};
+  const render=(d,data,g)=>{
+    if(Array.isArray(data)){g.innerHTML=data.map(f=>`<path data-i="${esc(f.i)}" d="${esc(f.d)}"/>`).join("");return}
+    // g._data is the layer's own copy: the provider's cached data is never changed.
+    g._data={raster:data.raster,points:[],labels:[]};g._more=(data.more||[]).map(m=>({from:m.from,path:m.path}));
+    if(data.raster){const l0=data.raster.levels[0];g.innerHTML=`<g class="r0"><image href="${esc(GeoData.asset(d.source,l0.path+"0_0.png",l0.tiles["0_0"]))}" x="0" y="0" width="1000" height="500" preserveAspectRatio="none"/></g><g class="r1"></g>`}
+    addParts(g,data);
+    if(data.points||data.labels||data.more){g._lab=document.createElementNS(NS,"g");g._lab.setAttribute("class","lab-"+d.id);labG.appendChild(g._lab)}};
   const mount=async d=>{const data=await GeoData.load(d.source);if(layerEls[d.id])return;
     const g=document.createElementNS(NS,"g");g.setAttribute("class","L L-"+d.id+(d.interactive?" hit":""));g.dataset.layer=d.id;render(d,data,g);
     // Drawing order by `z`, whatever order the layers were loaded in.
@@ -918,8 +930,10 @@ function mapButtons(){const host=$("gameMap");const w=document.createElement("di
     layerMenu(p.hidden)};
   p.onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;haptic("tap");
     const n=b.dataset.l,on=!gameMap.layerOn(n);b.setAttribute("aria-checked",on);
+    // A layer loading over a slow connection shows a spinner instead of its tick.
+    const busy=on&&setTimeout(()=>{b.classList.add("busy");b.setAttribute("aria-busy","true")},150);
     try{await gameMap.showLayer(n,on,{user:on})}catch(err){toast("Couldn't load the map layer");try{await gameMap.showLayer(n,false,{user:false})}catch(_){}}
-    layerMenuSync()};
+    clearTimeout(busy);b.classList.remove("busy");b.removeAttribute("aria-busy");layerMenuSync()};
   host.appendChild(w);host.appendChild(p);layerMenuSync()}
 // The panel's ticks and the button's accent always show the player's own layer state.
 function layerMenuSync(){const p=$("lpanel"),b=document.querySelector("#gameMap .lyr");if(!p||!b)return;let any=false;
