@@ -114,7 +114,7 @@ After a UI change, rebuild `index.html` and drive it in Chromium against a local
 
 ## Deploying a release
 
-Pushing to `main` deploys code automatically (`.github/workflows/deploy.yml`: stop service → `git reset` → `npm ci --omit=dev` → load check → start → health check). It does **not** migrate or import content.
+Pushing to `main` deploys code automatically (`.github/workflows/deploy.yml`: fetch → export the new `backend/` to a staging directory → `npm ci --omit=dev` there → syntax and load check (the old API keeps running) → stop service → `git reset` → swap `node_modules` by renaming → start → health check; any failure after the stop rolls back to the previous commit and `node_modules` and starts the API again). It does **not** migrate or import content. Everything runs as the deploy user (the checkout's owner); `sudo` only for `systemctl`/`journalctl`. Run `npm`, `npm run db:*` and `scripts/repair.sh` on the server as that user too, never as root (`repair.sh` refuses).
 
 ### v2.0.0 deployment (manual steps, in this order)
 The v2 API needs the v2 tables, so the database must be migrated **before** the code is deployed. The v1 API keeps working on the migrated schema (new columns are nullable and unused by v1), so migrating first is safe. Do it from a **separate temporary clone**, never from the live checkout:
@@ -227,6 +227,8 @@ Why not a single SQL file: migrations must go through `prisma migrate deploy` so
 
 | Symptom | Cause / fix |
 |---|---|
+| Deploy: `rm: cannot remove 'node_modules/.cache/jiti': Permission denied` (before 2026-12-01) | The Prisma CLI (run as root, e.g. `sudo bash repair.sh` or `sudo npm run db:*`) cached `prisma.config.js` into `backend/node_modules/.cache/jiti` as root. Fixed: the wrapper disables that cache, `repair.sh` refuses root, and the deploy renames `node_modules` instead of deleting it. Clean up once on the server as an admin: `ls -ld backend/node_modules backend/node_modules/.cache backend/node_modules/.cache/jiti`, `find backend/node_modules backend/db-tools/node_modules ! -user <deploy-user>`, then `sudo chown -R <deploy-user>:geogame backend/node_modules backend/db-tools/node_modules` and `sudo rm -rf backend/node_modules/.cache backend/.node_modules.old.*` (caches and replaced dependencies only) |
+| Deploy prints "files the deploy user can't remove" | Same cause (files in `node_modules` owned by another user). The deploy still succeeds; run the printed `sudo chown`/`sudo rm` once |
 | Levels 2–5 show "Open in Telegram to unlock" | not signed in (normal browser), or `/api/levels` failed: check `journalctl -u geography-game-api` |
 | `409 no_questions` | content not imported: `npm run content:import` |
 | Rivers/lakes don't appear | `layers/*.json` not served at the Mini App's origin: check Nginx static root |

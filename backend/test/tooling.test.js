@@ -100,3 +100,32 @@ test('background layer files are well-formed and their terrain tiles match their
   // Rivers and lakes keep their v2.0 format: the backend refers to their feature ids.
   for (const id of ['rivers', 'lakes']) assert.ok(Array.isArray(JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'))));
 });
+
+// Deploy permissions (2026-12-01): a root-owned node_modules/.cache/jiti (written by
+// the Prisma CLI run as root) made `rm -rf node_modules` fail and left the API stopped.
+test('the Prisma wrapper never writes a jiti cache into the API\'s node_modules', () => {
+  assert.match(read('scripts/prisma.js'), /JITI_FS_CACHE: 'false'/);
+});
+
+test('repair.sh refuses to run as root on a checkout root does not own', () => {
+  const sh = read('scripts/repair.sh');
+  assert.match(sh, /id -u\)" -eq 0 \] && \[ "\$OWNER" != "root" \]/);
+  assert.match(sh, /sudo -u \$OWNER bash/);
+});
+
+test('deploy.yml installs and checks before stopping the API, swaps node_modules, and rolls back', () => {
+  const yml = read('../.github/workflows/deploy.yml');
+  const at = (s) => { const i = yml.indexOf(s); assert.ok(i >= 0, `deploy.yml contains ${s}`); return i; };
+  const ci = at('npm ci --omit=dev --no-audit --no-fund');
+  const check = at("await import('./src/app.js')");
+  const stop = at('sudo systemctl stop "$SERVICE_NAME"');
+  assert.ok(ci < stop && check < stop, 'install and checks happen while the old API still runs');
+  assert.ok(at('git reset --hard "$NEW_REV"') > stop && at('mv "$STAGE/node_modules" "$BACKEND_PATH/node_modules"') > stop);
+  at('rollback()'); at('git reset --hard "$OLD_REV"');
+  // Commands only: comments and echoed instructions for admins don't count.
+  const cmds = yml.split('\n').filter((l) => !/^\s*(#|echo\s)/.test(l)).join('\n');
+  assert.doesNotMatch(cmds, /rm -rf node_modules\b/, 'node_modules is renamed, never deleted in place before the switch');
+  assert.doesNotMatch(cmds, /chmod\s+(-R\s+)?777/, 'no world-writable files');
+  assert.doesNotMatch(cmds, /git clean/, 'never git clean (it would delete backend/.env)');
+  assert.doesNotMatch(cmds, /sudo (npm|node|git|rm|mv|chown)\b/, 'only systemctl/journalctl run with sudo');
+});

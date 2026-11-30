@@ -33,3 +33,7 @@ desktop.ini
 *.yml
 *.yaml
 !.github/workflows/*.yml
+
+# Deploy staging and replaced dependencies on the server (.github/workflows/deploy.yml)
+.deploy-stage.*/
+.node_modules.old.*/

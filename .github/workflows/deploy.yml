@@ -46,13 +46,56 @@ jobs:
                 SERVICE_INSTALLED=1
             fi
 
-            # On any failure, show why. If the API was stopped, it stays
-            # stopped: a half-installed backend must not be started.
+            # Steps 1-3 run while the old API keeps serving: the new backend is
+            # exported, installed and checked in a staging directory. Only then
+            # is the API stopped and the code and node_modules switched (step 4).
+            # A failure after the stop rolls back to the previous commit and
+            # node_modules and starts the API again (the job still fails).
+            # Permissions: everything runs as the deploy user, who owns the
+            # checkout; sudo is used only for systemctl/journalctl. Never
+            # `git clean -x` (it would delete backend/.env), never chmod 777.
+            PHASE="prepare"
+            OLD_REV=""
+            STAGE=""
+            OLD_NM=""
+
+            api_healthy() {
+              for attempt in $(seq 1 10); do
+                if curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then return 0; fi
+                sleep 2
+              done
+              return 1
+            }
+
+            rollback() {
+              echo "Rolling back to $OLD_REV ..."
+              cd "$DEPLOY_PATH"
+              git reset --hard "$OLD_REV" || echo "WARNING: could not reset the code to $OLD_REV."
+              if [ -n "$OLD_NM" ] && [ -d "$OLD_NM" ]; then
+                if [ -d "$BACKEND_PATH/node_modules" ]; then
+                  mv "$BACKEND_PATH/node_modules" "$STAGE/node_modules.failed" || true
+                fi
+                mv "$OLD_NM" "$BACKEND_PATH/node_modules" || echo "WARNING: could not restore the previous node_modules."
+              fi
+              sudo systemctl start "$SERVICE_NAME" || true
+              if api_healthy; then
+                echo "Rolled back: the previous version ($OLD_REV) is running and healthy."
+              else
+                echo "ERROR: the API is not healthy after the rollback. Check: sudo journalctl -u $SERVICE_NAME -n 100"
+              fi
+            }
+
             on_error() {
-              echo "ERROR: deployment failed (line $1)."
+              trap - ERR
+              echo "ERROR: deployment failed (line $1, phase: $PHASE)."
               if [ "$SERVICE_INSTALLED" -eq 1 ]; then
                 sudo systemctl status "$SERVICE_NAME" --no-pager || true
                 sudo journalctl -u "$SERVICE_NAME" -n 50 --no-pager || true
+              fi
+              if [ "$PHASE" = "prepare" ]; then
+                echo "The API was not stopped and still runs the previous version."
+              elif [ "$SERVICE_INSTALLED" -eq 1 ]; then
+                rollback
               fi
             }
             trap 'on_error $LINENO' ERR
@@ -66,6 +109,9 @@ jobs:
             # Fetch first: if GitHub is unreachable, the running API is untouched.
             echo "Fetching source code..."
             git fetch origin main
+            OLD_REV=$(git rev-parse HEAD)
+            NEW_REV=$(git rev-parse origin/main)
+            echo "Deploying $OLD_REV -> $NEW_REV"
 
             # Load NVM if installed (nvm.sh is not compatible with `set -u`)
             export NVM_DIR="$HOME/.nvm"
@@ -78,40 +124,62 @@ jobs:
 
             echo "Node version: $(node --version)"
             echo "NPM version:  $(npm --version)"
+            echo "Deploy user:  $(id -un)"
 
-            # 1. Stop the API, so it never runs against half-replaced files.
-            if [ "$SERVICE_INSTALLED" -eq 1 ]; then
-              echo "Stopping $SERVICE_NAME..."
-              sudo systemctl stop "$SERVICE_NAME"
-            else
-              echo "WARNING: $SERVICE_NAME.service is not installed; the API will not be stopped or started."
+            # Leftovers of earlier deploys (best effort; never fails the deploy).
+            rm -rf "$BACKEND_PATH"/.deploy-stage.* "$BACKEND_PATH"/.node_modules.old.* 2>/dev/null || true
+            LEFTOVER=$(ls -d "$BACKEND_PATH"/.node_modules.old.* 2>/dev/null || true)
+
+            # Files in node_modules not owned by the deploy user (e.g. created by
+            # running npm or the Prisma CLI as root) can't be deleted by this
+            # deploy. They no longer block it (node_modules is renamed, not
+            # deleted in place), but an admin should remove them once.
+            FOREIGN=$(find "$BACKEND_PATH/node_modules" "$BACKEND_PATH/db-tools/node_modules" ! -user "$(id -u)" -print 2>/dev/null | head -5 || true)
+            if [ -n "$FOREIGN$LEFTOVER" ]; then
+              echo "WARNING: files the deploy user can't remove:"
+              echo "$FOREIGN"
+              echo "$LEFTOVER"
+              echo "Fix once on the server: sudo chown -R $(id -un):geogame $BACKEND_PATH/node_modules $BACKEND_PATH/db-tools/node_modules; sudo rm -rf $BACKEND_PATH/.node_modules.old.*"
             fi
 
-            # 2. Update the code (the frontend is static and served as-is).
-            echo "Updating source code..."
-            git reset --hard origin/main
+            # 1. Export the new backend into a staging directory (same file
+            #    system, so the switch in step 4 is a rename).
+            STAGE=$(mktemp -d "$BACKEND_PATH/.deploy-stage.XXXXXX")
+            git archive "$NEW_REV" backend | tar -x -C "$STAGE" --strip-components=1
 
-            # 3. Clean: remove installed dependencies. Never `git clean -x`,
-            #    it would delete backend/.env.
-            echo "Cleaning backend dependencies..."
-            cd "$BACKEND_PATH"
-            rm -rf node_modules
+            # 2. Install production dependencies exactly as locked.
+            echo "Installing backend dependencies (staging)..."
+            cd "$STAGE"
+            npm ci --omit=dev --no-audit --no-fund
 
-            # 4. Install production dependencies exactly as locked.
-            echo "Installing backend dependencies..."
-            if [ -f package-lock.json ]; then
-              npm ci --omit=dev --no-audit --no-fund
-            else
-              npm install --omit=dev --no-audit --no-fund
-            fi
-
-            # 5. Build check. The backend is plain Node.js (no compile step),
+            # 3. Build check. The backend is plain Node.js (no compile step),
             #    so check the syntax of every file and that the app and all
             #    its dependencies load, without starting the server.
             echo "Checking backend..."
             find src -name '*.js' -not -path 'src/generated/*' -print0 | xargs -0 -n1 node --check
             node --input-type=module -e "await import('./src/app.js'); await import('./src/db.js');"
             echo "Backend check passed."
+            cd "$DEPLOY_PATH"
+
+            # 4. Switch: stop the API, update the code (the frontend is static
+            #    and served as-is) and swap node_modules by renaming.
+            if [ "$SERVICE_INSTALLED" -eq 1 ]; then
+              echo "Stopping $SERVICE_NAME..."
+              sudo systemctl stop "$SERVICE_NAME"
+            else
+              echo "WARNING: $SERVICE_NAME.service is not installed; the API will not be stopped or started."
+            fi
+            PHASE="switch"
+
+            echo "Updating source code..."
+            git reset --hard "$NEW_REV"
+
+            echo "Switching backend dependencies..."
+            if [ -d "$BACKEND_PATH/node_modules" ]; then
+              OLD_NM="$BACKEND_PATH/.node_modules.old.$(date +%s)"
+              mv "$BACKEND_PATH/node_modules" "$OLD_NM"
+            fi
+            mv "$STAGE/node_modules" "$BACKEND_PATH/node_modules"
 
             # The Mini App needs the API for sign-in, so a deploy that can't
             # restart it fails instead of silently leaving old code running.
@@ -128,37 +196,37 @@ jobs:
             if curl -fsS -m 3 "$HEALTH_URL" >/dev/null 2>&1; then
               echo "ERROR: something other than $SERVICE_NAME is serving $HEALTH_URL (an API started by hand?)."
               echo "Stop it (e.g. 'sudo ss -ltnp sport = :3020' shows the PID), then re-run this deploy."
-              exit 1
+              false
             fi
 
             # Warn when the unit in the repository differs from the installed
             # one. Installing it stays a manual, reviewed step for an admin.
-            if ! diff -q deployment/geography-game-api.service.example \
+            if ! diff -q "$BACKEND_PATH/deployment/geography-game-api.service.example" \
                  "/etc/systemd/system/$SERVICE_NAME.service" >/dev/null 2>&1; then
               echo "NOTE: the installed unit differs from deployment/geography-game-api.service.example."
             fi
 
-            # 6. Start the API.
+            # 5. Start the API.
             echo "Starting $SERVICE_NAME..."
             sudo systemctl start "$SERVICE_NAME"
 
-            # 7. Verify the service is running and answering on loopback.
+            # 6. Verify the service is running and answering on loopback.
             echo "Checking API health..."
-            for attempt in $(seq 1 10); do
-              if curl -fsS "$HEALTH_URL" >/dev/null; then
-                echo "API is healthy."
-                break
-              fi
-
-              if [ "$attempt" -eq 10 ]; then
-                echo "ERROR: API did not become healthy."
-                false
-              fi
-
-              sleep 2
-            done
-
+            if ! api_healthy; then
+              echo "ERROR: API did not become healthy."
+              false
+            fi
             sudo systemctl is-active --quiet "$SERVICE_NAME"
+            echo "API is healthy."
+            PHASE="done"
+
+            # 7. Remove the previous dependencies and the staging directory.
+            #    Best effort: files owned by another user stay and are reported.
+            if [ -n "$OLD_NM" ] && ! rm -rf "$OLD_NM" 2>/dev/null; then
+              echo "WARNING: could not fully remove $OLD_NM (files owned by another user)."
+              echo "Fix once on the server: sudo rm -rf $BACKEND_PATH/.node_modules.old.*"
+            fi
+            rm -rf "$STAGE" 2>/dev/null || true
 
             # 8. Publish documentation independently from API deployment.
             echo "=================================="

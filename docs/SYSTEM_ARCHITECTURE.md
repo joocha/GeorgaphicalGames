@@ -151,7 +151,7 @@ Planned (⏳): an n8n workflow for draft generation, hints, explanations in othe
 
 ## Deployment architecture
 
-`.github/workflows/deploy.yml` runs on every push to `main`. Over SSH it fetches, stops the systemd service, resets to `origin/main`, runs `npm ci --omit=dev`, syntax- and import-checks the backend, starts the service and checks `/api/health`. Static files (`index.html`, `layers/`) are served by Nginx straight from the checkout. **Migrations and content import are manual** ([DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#deploying-a-release)).
+`.github/workflows/deploy.yml` runs on every push to `main`. Over SSH, as the deploy user: fetch → export the new `backend/` to a staging directory → `npm ci --omit=dev` there → syntax and load check (the old API keeps running) → stop service → `git reset` → swap `node_modules` by renaming → start → health check; any failure after the stop rolls back to the previous commit and `node_modules` and starts the API again. Static files (`index.html`, `layers/`) are served by Nginx straight from the checkout. **Migrations and content import are manual** ([DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#deploying-a-release)).
 
 After the API health check, the same job publishes the **public documentation** (`docs-site/tools/publish.sh`): it validates the Markdown sources, builds the static site for the deployed app version into `/home/projects/geoaigames-docs/releases/…`, validates the build and switches the `current` symlink atomically; Nginx serves `current` at `docs.geoaigames.joocha.com` (separate server block, installed by hand). The step is skipped until that directory exists, and a failure leaves the previous documentation online. Details: [RELEASE_PROCESS.md](RELEASE_PROCESS.md).
 

@@ -34,8 +34,13 @@ if (!cli) {
 }
 
 const bin = join(cli, readJson(join(cli, 'package.json')).bin.prisma);
+// JITI_FS_CACHE=false: Prisma loads prisma.config.js through jiti, which by
+// default caches into the nearest node_modules/.cache/jiti, i.e. the API's own
+// backend/node_modules. Run as another user (e.g. root), that left files the
+// deploy user can't delete, and deploys failed with "Permission denied" on
+// node_modules/.cache/jiti. The config is a small plain JS file: nothing worth caching.
 const res = spawnSync(process.execPath, [bin, ...process.argv.slice(2)], {
-  cwd: BACKEND, stdio: 'inherit', env: { PRISMA_HIDE_UPDATE_MESSAGE: '1', ...process.env },
+  cwd: BACKEND, stdio: 'inherit', env: { PRISMA_HIDE_UPDATE_MESSAGE: '1', ...process.env, JITI_FS_CACHE: 'false' },
 });
 if (res.error) { console.error(res.error.message); process.exit(1); }
 process.exit(res.status ?? 1);

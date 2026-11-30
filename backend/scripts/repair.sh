@@ -6,7 +6,8 @@
 #   bash backend/scripts/repair.sh --yes      # no confirmation prompt
 #   bash backend/scripts/repair.sh --baseline # also record hand-applied migrations (see below)
 #
-# Run on the server as the deploy user (needs sudo for systemctl) or root.
+# Run on the server as the deploy user, the owner of the checkout (needs sudo
+# for systemctl only). It refuses to run as root on a checkout root doesn't own.
 # Steps, each skipped when not needed:
 #   1. health check (prisma/checks/health_check.sql, read-only)
 #   2. pg_dump backup to ~/backups/ (always, before any change)
@@ -42,7 +43,7 @@ for a in "$@"; do
     --check) MODE=check ;;
     --yes|-y) ASSUME_YES=1 ;;
     --baseline) BASELINE=1 ;;
-    -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -52,6 +53,13 @@ die() { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 if [ -z "${SUDO+x}" ]; then SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO="sudo"; fi   # SUDO= overridable for tests
 
 for c in psql pg_dump git npm node curl; do command -v "$c" >/dev/null || die "$c is not installed"; done
+# Run as the checkout's owner (the deploy user), never as root on a checkout root
+# doesn't own: npm and Prisma would leave root-owned files in node_modules and
+# db-tools/node_modules that later deploys can't replace. sudo is used only for systemctl.
+OWNER=$(ls -ld "$APP_DIR" | awk '{print $3}')
+if [ "$(id -u)" -eq 0 ] && [ "$OWNER" != "root" ]; then
+  die "don't run this as root: $APP_DIR belongs to $OWNER. Run: sudo -u $OWNER bash $0 $*"
+fi
 [ -f "$APP_DIR/backend/.env" ] || die "$APP_DIR/backend/.env not found (set APP_DIR=...)"
 set -a; . "$APP_DIR/backend/.env"; set +a
 export PRISMA_HIDE_UPDATE_MESSAGE=1
