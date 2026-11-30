@@ -43,6 +43,14 @@ Manual: `pg_dump`, `npm run db:migrate:deploy` (safe while v2.3.0 runs), `npm ru
 - `prisma/checks/health_check.sql`: expects the v2.4.0 migration (it reported "5 of 5" after 6 were applied) and reports Discovery content.
 - New `test/tooling.test.js` (4 tests). `npm test`: 115 passing. Simulated production on PGlite (`npm_config_omit=dev`, `npm ci --omit=dev`): `db:status` gives the install hint; after `db:tools:install`, a v2.3.0 database shows 1 pending migration, `db:migrate:deploy` applies it, `content:import` loads 59 items; `repair.sh --yes` does the same end to end without a clone; the API's `node_modules` never contains `prisma`.
 
+### Map layer architecture, phase 1 (2026-12-01; no player-visible change)
+- **Layer registry** (`LAYERS` in `tools/telegram-template.html`): id, name, kind, source, zoom range, player toggle, interactivity per layer. The Levels 2–5 layer buttons and the map reset are built from it (previously hard-coded rivers/lakes).
+- **Data providers** (`GeoData`): layers name a source; the `static` provider fetches same-origin JSON once per page load and shares it between maps. A new source (e.g. self-hosted tiles) is a new provider, not a game-code change.
+- **`makeMap()`**: zoom-dependent visibility (`minZoom`/`maxZoom`; a highlighted answer is always drawn), `dropLayer()` (cleanup without losing data), `onFeature()` for future interactive layers. The last `showLayer` call now wins if an earlier one is still loading. Unknown layer ids still load from `layers/<id>.json`.
+- **Cache safety**: `tools/build-app.js` stamps each layer URL with a content hash (`?v=`) and accepts `LAYER_BASE` (optional, build time). New test in `test/tooling.test.js`: `index.html` must carry the current hash of every `layers/*.json`.
+- No database, API, scoring, round or Level 1 change. No new dependency, external service or runtime request. Docs: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md#map-layers) (with a dated decision; OSM vector/terrain tiles deliberately not adopted, see the 2026-11-17 SVG decision), [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md), [ROADMAP.md](ROADMAP.md).
+- Tests: `npm test` **116 passing**. Browser check (Chromium headless, 390×780, mocked API): the same script run against the previous and the new `index.html` gave identical results: Level 1 round (174 tappable countries, no layer buttons, no layers loaded), Level 2 rounds with a river highlight and reveal, lake layer from a question, Rivers/Lakes toggles on/off (data kept while hidden), reset; one request per layer file; no page errors. New-only checks: hidden below `minZoom`, shown above it, a highlight overrides the zoom range, `dropLayer` + re-show, invalid id rejected, duplicate loads share one request.
+
 ### Known issues
 - English only (the data model and fallback for other languages are ready).
 - Rivers and other line/area objects are shown as cards; highlighting their geometry from a Discovery is not implemented.

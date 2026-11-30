@@ -46,3 +46,23 @@ test('the health check expects exactly the migrations in the repository', () => 
   const listed = [...sql.matchAll(/'(\d{14}_[a-z0-9_]+)'/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(listed)].sort(), migrationNames());
 });
+
+// The Mini App appends each layer file's content hash (?v=) to its URL, so a
+// rebuilt layer is never read from a stale browser cache against feature ids
+// the backend has re-imported. Fails when layers/ changed but index.html was
+// not rebuilt (cd tools && npm run build-app). Same algorithm as build-app.js.
+test('index.html carries the current content hash of every map layer file', async () => {
+  const { createHash } = await import('node:crypto');
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('../../layers/', import.meta.url);
+  const want = {};
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
+    want[f] = createHash('sha256').update(readFileSync(new URL(f, dir))).digest('hex').slice(0, 10);
+  }
+  const html = read('../index.html');
+  const m = html.match(/const LAYER_BASE=("[^"]*"),LAYER_HASH=(\{[^}]*\});/);
+  assert.ok(m, 'index.html declares LAYER_BASE and LAYER_HASH');
+  assert.deepEqual(JSON.parse(m[2]), want);
+  // Every layer the content references exists as a file the client can load.
+  for (const layer of Object.keys(json('content/layers-index.json')).filter((k) => !k.startsWith('_'))) assert.ok(want[`${layer}.json`], layer);
+});

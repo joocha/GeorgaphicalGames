@@ -47,6 +47,11 @@ npm run build-map             # world-atlas → tools/map.json (then build-app e
 ```
 `build-app` keeps the bot username from the current `index.html` (`geoaigames_bot`) unless `BOT_USERNAME` is set.
 
+Map layers (architecture: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md#map-layers)):
+- After `build-layers`, **always run `build-app`**: it stamps each layer URL with the file's content hash (`?v=…`), so browsers never use a stale layer. `npm test` (`tooling.test.js`) fails if `index.html` carries an outdated hash.
+- `LAYER_BASE` (optional): where layer files are fetched from, default `layers/` (same origin). A relative path or `https://` URL ending in `/`; another origin must send CORS headers. Kept from the current `index.html` unless set.
+- HTTP caching (Nginx, set by an administrator; not in this repository): layer URLs change whenever their content changes, so `layers/` can be served with a long `Cache-Control` (e.g. `public, max-age=604800`); Nginx's default `ETag`/`Last-Modified` handle revalidation. Keep `index.html` short-lived (`no-cache`) so players get new hashes.
+
 ## Commands (backend)
 
 | Command | What it does |

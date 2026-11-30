@@ -32,6 +32,24 @@ Screens in `index.html`: `sAuth` (sign-in gate), `sHome` (Level Selection), `sSt
 
 An SVG with an equirectangular projection, 1000 units wide: `x = (lon + 180) × 1000/360`, `y = (90 − lat) × 1000/360`. The same formula is used by `tools/build-map.js`, `tools/build-layers.js` and `backend/src/engine/geo.js`, so server-side focus boxes and markers line up with the client map. `makeMap()` provides `view/fit/world`, `paint/unpaint/label/labelAt/marker`, `showLayer/feature` and `setInteractive(mode)`: `true` gives drag, pinch and wheel (levels 2–5); `"pinch"` gives two-finger touch pinch/pan only (Level 1, so one finger still taps); `false` turns gestures off. All of it runs on pointer events, and a gesture never counts as a tap. Pinch keeps the map point under the fingers' midpoint fixed. The view's centre is clamped to the map, and redraws are coalesced to one per animation frame.
 
+### Map layers
+
+Line and area layers (rivers, lakes) are split into three parts in the template, so a layer can be added, restyled or moved to another data source without touching game code:
+
+| Part | What it holds |
+|---|---|
+| `LAYERS` (registry) | One entry per layer: `id` (the key), `name`, `kind` (`line`/`area`), `source` (`{provider, …}`), `minZoom`/`maxZoom`, `toggle` (player button in Levels 2–5), `interactive` (taps reach `map.onFeature()`). Styles stay in CSS (`.L-<id>`). |
+| `GeoData` (providers) | Turns a `source` into features `[{i, d, b}]`. Today one provider, `static`: same-origin JSON at `LAYER_BASE + path + "?v=<content hash>"`. One request per source per page load, shared by every map; failed requests are retried on next use. |
+| `makeMap()` (rendering) | `showLayer(id, on, {user})`, `layerOn`, `feature(id, featureId, cls)`, `dropLayer(id)` (cleanup: removes the elements, keeps state and data), `onFeature(fn)`. A layer is drawn when it is wanted (by the question or the player) **and** the zoom (`1000 / visible width`, 1 = whole world) is in its range; a layer with a highlighted answer is always drawn. |
+
+Rules:
+- Hiding a layer only hides its `<g>`. Loaded data, feature ids, highlights, answers and scores never depend on visibility.
+- Layer ids are an API contract: the backend sends them in `question.map.layers`, `object.layer` and the reveal's `shape.layer` (from `geo_objects.geometry_layer`). Never rename one. A layer id the page doesn't know (a newer question on an older cached page) is loaded as before, from `layers/<id>.json` with no zoom limits.
+- Adding a layer: build its file into `layers/` (`tools/build-layers.js`), add a `LAYERS` entry and a CSS rule, then `npm run build-app`. Game code doesn't change.
+- Adding a provider (e.g. a self-hosted tile server): add it to `GeoData.providers` with the same contract and point the layer's `source` at it. A viewport-dependent provider would also need `makeMap()` to request data on view changes; that isn't built (all current layers are small static files). Keys and endpoints come from build-time environment variables, never from the template.
+
+**Decision (2026-12-01): map layers as registry + providers, still on SVG.** Previous: `showLayer(name)` fetched `layers/<name>.json` directly; the game hard-coded the rivers/lakes buttons and reset list; layer files had no cache version. New: the `LAYERS` registry, `GeoData` providers and zoom-dependent visibility above; buttons and reset come from the registry; `build-app` stamps each layer URL with a content hash and can point layers at another base (`LAYER_BASE`). Reason: prepare for more layers without coupling them to game code, and never serve a stale layer against re-imported feature ids. The brief for this change preferred OSM vector tiles and terrain tiles; that would mean MapLibre, which the 2026-11-17 decision below defers, so tiles are **not** adopted, only made possible by the provider contract. Implication: none for the database or API; behaviour is unchanged (checked side by side in a browser against v2.4.0's page).
+
 **Decision (2026-11-17): keep SVG, don't adopt MapLibre GL JS yet.** MapLibre would add ~200 KB of JS plus a tile or style source, WebGL requirements inside Telegram's webview, and a rewrite of Level 1's map. The SVG map already supports everything the five levels need: country tapping, line and area layers, markers, pan and zoom, highlights. Revisit when we need vector tiles, many thousands of features, or roads at street scale.
 
 ## Backend

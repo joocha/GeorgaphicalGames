@@ -7,11 +7,17 @@
 //   not need the world-atlas download.
 // - Bot username for the share link: $BOT_USERNAME, otherwise the one in the
 //   current ../index.html, otherwise the template's placeholder.
+// - Map layers: LAYER_HASH = a short content hash of every ../layers/*.json,
+//   appended as ?v= so browsers never use a stale layer after a rebuild (run
+//   build-layers BEFORE build-app). LAYER_BASE (where layers are fetched from):
+//   $LAYER_BASE, otherwise the one in the current ../index.html, otherwise
+//   "layers/" (same origin). Another origin must allow CORS.
 // - Also writes ../backend/content/map-countries.json: the country names that
 //   exist on the map (with neighbours). The backend's content validator uses it
 //   to make sure every map answer is a country the player can actually tap.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..');
 const TEMPLATE = path.join(__dirname, 'telegram-template.html');
@@ -37,8 +43,21 @@ const map = JSON.parse(mapJson);
 const linkRe = /https:\/\/t\.me\/([A-Za-z0-9_]+)\/play/;
 const bot = process.env.BOT_USERNAME || (current.match(linkRe) || [])[1] || 'YOUR_BOT_USERNAME';
 
+// Same algorithm as backend/test/tooling.test.js, which checks the result.
+const LAYERS_DIR = path.join(ROOT, 'layers');
+const layerHash = {};
+for (const f of fs.readdirSync(LAYERS_DIR).filter((n) => n.endsWith('.json')).sort()) {
+  layerHash[f] = crypto.createHash('sha256').update(fs.readFileSync(path.join(LAYERS_DIR, f))).digest('hex').slice(0, 10);
+}
+const baseRe = /const LAYER_BASE=("[^"]*")/;
+const layerBase = process.env.LAYER_BASE || (current.match(baseRe) ? JSON.parse(current.match(baseRe)[1]) : 'layers/');
+if (!/^(https:\/\/[^"\s]+|[A-Za-z0-9_./-]*)\/$/.test(layerBase)) throw new Error(`LAYER_BASE must be a relative path or https URL ending in "/": ${layerBase}`);
+for (const m of ['/*LAYERBASE*/"layers/"', '/*LAYERHASH*/{}']) if (!template.includes(m)) throw new Error(`template has no ${m} marker`);
+
 const html = template
   .replace(MARK, () => mapJson)
+  .replace('/*LAYERBASE*/"layers/"', () => JSON.stringify(layerBase))
+  .replace('/*LAYERHASH*/{}', () => JSON.stringify(layerHash))
   .replace('https://t.me/YOUR_BOT_USERNAME/play', `https://t.me/${bot}/play`);
 fs.writeFileSync(OUT, html);
 
@@ -49,4 +68,5 @@ fs.writeFileSync(
 );
 
 console.log(`index.html: ${html.length} bytes, ${map.length} map shapes, bot @${bot}`);
+console.log(`layers: ${layerBase} ${JSON.stringify(layerHash)}`);
 console.log(`backend/content/map-countries.json: ${countries.length} countries`);

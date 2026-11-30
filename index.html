@@ -129,6 +129,7 @@ h1{margin:2px 0 6px;font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .map path.c.sel{fill:color-mix(in srgb,var(--accent) 55%,var(--land))}
 .map path.c.miss{fill:color-mix(in srgb,var(--good) 45%,var(--land))}
 .map .L path{pointer-events:none}
+.map .L.hit path{pointer-events:visiblePainted}
 .map .L-rivers path{fill:none;stroke:#5aa9e0;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.85}
 .map .L-lakes path{fill:#9ccff0;stroke:#5aa9e0;stroke-width:.5;vector-effect:non-scaling-stroke}
 .map .L path.fx{stroke:var(--hl);stroke-width:3.5;opacity:1}
@@ -351,12 +352,50 @@ function nearest(n,k){const c=byName[n];return ALL.filter(x=>x!==n).map(x=>[x,Ma
 
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let PATHS="";MAP.forEach(c=>PATHS+=`<path class="c" data-n="${esc(c.name)}" d="${c.d}" vector-effect="non-scaling-stroke"/>`);
+/* ===== MAP LAYERS =====
+   Three separate parts, so a layer can be added, restyled or moved to another
+   data source without touching game code (docs/SYSTEM_ARCHITECTURE.md, "Map layers"):
+   - LAYERS: what each layer is (configuration only).
+   - GeoData: where layer data comes from (providers). Game code never fetches.
+   - makeMap(): how a layer is drawn and when it is visible.
+   Hiding a layer only hides its <g>: loaded data, feature ids, highlights,
+   answers and scores never depend on visibility.
+   Layer ids are part of the API contract: the backend sends them in
+   question.map.layers and object.layer (geo_objects.geometry_layer). Never rename one. */
+// Written by tools/build-app.js: LAYER_BASE from $LAYER_BASE (default
+// same-origin; another origin must allow CORS), LAYER_HASH from the content of
+// layers/*.json so a rebuilt file is never served from a stale cache.
+const LAYER_BASE="layers/",LAYER_HASH={"lakes.json":"b15dd3fdf1","rivers.json":"ae1680426f"};
+// zoom = 1000 / visible map width: 1 = the whole world; the engine allows about 0.7 to 55.
+// kind: "line" | "area" (styles: CSS .L-<id>). toggle: player button in Levels 2-5.
+// interactive: taps on its features reach map.onFeature() (none yet).
+const LAYERS={
+  rivers:{name:"Rivers",kind:"line",source:{provider:"static",path:"rivers.json"},minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
+  lakes:{name:"Lakes",kind:"area",source:{provider:"static",path:"lakes.json"},minZoom:0,maxZoom:Infinity,toggle:true,interactive:false},
+};
+Object.keys(LAYERS).forEach(id=>LAYERS[id].id=id);
+// A layer the backend names but this page doesn't know (a newer question on an
+// older cached page) loads the way it always did: layers/<id>.json, no limits.
+function layerDef(id){if(LAYERS[id])return LAYERS[id];if(!/^[a-z][a-z0-9_]*$/.test(id))return null;
+  return LAYERS[id]={id,name:id,kind:"line",source:{provider:"static",path:id+".json"},minZoom:0,maxZoom:Infinity,toggle:false,interactive:false}}
+// Providers turn a layer's `source` into features [{i,d,b}] in map coordinates
+// (i: feature id, d: SVG path, b: bbox). One request per source, shared by
+// every map on the page; a failed request is forgotten so it can be retried.
+// Another provider (e.g. a self-hosted tile server) is added here, with the
+// same contract; layers and game code don't change.
+const GeoData={
+  providers:{
+    static:{key:s=>s.path,load(s){const h=LAYER_HASH[s.path];
+      return fetch(LAYER_BASE+s.path+(h?"?v="+h:"")).then(r=>{if(!r.ok)throw new Error("layer "+s.path);return r.json()})}}
+  },
+  cache:{},
+  load(source){const p=this.providers[source.provider];if(!p)return Promise.reject(new Error("no provider "+source.provider));
+    const k=source.provider+":"+p.key(source);
+    return this.cache[k]||(this.cache[k]=p.load(source).catch(e=>{delete this.cache[k];throw e}))}
+};
 // Map component. Level 1 uses it exactly as before (fit, paint, label).
-// v2 adds: pan/zoom (setInteractive), lazy-loaded line/area layers
-// (layers/<name>.json, no names inside), highlighted layer features and
-// point markers, all in the same equirectangular map coordinates.
-const LAYER_BASE="layers/",layerCache={};
-function loadLayer(name){return layerCache[name]||(layerCache[name]=fetch(LAYER_BASE+name+".json").then(r=>{if(!r.ok)throw new Error("layer "+name);return r.json()}).catch(e=>{delete layerCache[name];throw e}))}
+// v2 adds: pan/zoom (setInteractive), the layers above, highlighted layer
+// features and point markers, all in the same equirectangular map coordinates.
 function makeMap(host,onTap){
   const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
   svg.setAttribute("preserveAspectRatio","xMidYMid meet");
@@ -364,7 +403,16 @@ function makeMap(host,onTap){
   host.appendChild(svg);
   const els={};svg.querySelectorAll("path.c").forEach(p=>els[p.dataset.n]=p);
   const over=svg.querySelector(".over"),layersG=svg.querySelector(".layers"),discG=svg.querySelector(".disc");let vb=[0,0,1000,500],anim,labels=[],marks=[],dmarks=[],onDisc=null;
-  const apply=()=>{svg.setAttribute("viewBox",vb.join(" "));labels.forEach(t=>{t.setAttribute("font-size",vb[2]*.045);t.setAttribute("stroke-width",vb[2]*.012);if(t._dy)t.setAttribute("y",t._y+vb[2]*t._dy)});marks.forEach(m=>{m.setAttribute("r",vb[2]*.014);m.setAttribute("stroke-width",vb[2]*.004)});
+  // Layers: st.on = wanted (by a question or the player), st.user = the player's own
+  // toggle, st.fx = has a highlighted feature. A wanted layer is drawn when the
+  // zoom is in its range; one with a highlighted answer is always drawn.
+  const layerState={},layerEls={};let onFeature=null;
+  const syncLayer=id=>{const g=layerEls[id],st=layerState[id];if(!g)return;const d=LAYERS[id],z=1000/vb[2];
+    const on=!!(st&&st.on)&&(st.fx||(z>=d.minZoom&&z<=d.maxZoom));if(g._on!==on){g._on=on;g.style.display=on?"":"none"}};
+  const mount=async d=>{const data=await GeoData.load(d.source);if(layerEls[d.id])return;
+    const g=document.createElementNS(NS,"g");g.setAttribute("class","L L-"+d.id+(d.interactive?" hit":""));g.dataset.layer=d.id;
+    g.innerHTML=data.map(f=>`<path data-i="${esc(f.i)}" d="${esc(f.d)}"/>`).join("");layersG.appendChild(g);layerEls[d.id]=g};
+  const apply=()=>{svg.setAttribute("viewBox",vb.join(" "));for(const id in layerEls)syncLayer(id);labels.forEach(t=>{t.setAttribute("font-size",vb[2]*.045);t.setAttribute("stroke-width",vb[2]*.012);if(t._dy)t.setAttribute("y",t._y+vb[2]*t._dy)});marks.forEach(m=>{m.setAttribute("r",vb[2]*.014);m.setAttribute("stroke-width",vb[2]*.004)});
     // Discovery markers keep the same size in screen pixels on every device
     // (≈18×22 px diamond, ≈42 px touch target) at any zoom.
     if(dmarks.length){const r=svg.getBoundingClientRect(),k=8*Math.max(vb[2]/(r.width||1000),vb[3]/(r.height||500));
@@ -407,7 +455,7 @@ function makeMap(host,onTap){
   // A drag that ends on a marker is suppressed above, like any other tap.
   svg.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest(".disc g");if(g&&onDisc)onDisc(g.dataset.id)});
   discG.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest(".disc g");if(g&&onDisc&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onDisc(g.dataset.id)}});
-  const layerState={},layerEls={};
+  svg.addEventListener("click",e=>{const p=e.target.closest&&e.target.closest(".L.hit path");if(p&&onFeature)onFeature(p.parentNode.dataset.layer,p.dataset.i)});
   const api={
     view(b,instant){ // fit box to the element's own aspect ratio
       const r=host.getBoundingClientRect(),ar=r.width&&r.height?r.width/r.height:1.6;
@@ -421,7 +469,7 @@ function makeMap(host,onTap){
       const w=Math.max((b[2]-b[0])*pad,minW),h=Math.max((b[3]-b[1])*pad,minW/2),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;api.view([cx-w/2,cy-h/2,cx+w/2,cy+h/2])},
     world(i){api.view([0,20,1000,420],i)},
     clear(){Object.values(els).forEach(p=>p.setAttribute("class","c"));over.innerHTML="";labels=[];marks=[];api.clearDiscover();
-      layersG.querySelectorAll("path.fx").forEach(p=>p.setAttribute("class",""));Object.keys(layerState).forEach(n=>api.showLayer(n,layerState[n].user))},
+      layersG.querySelectorAll("path.fx").forEach(p=>p.setAttribute("class",""));Object.keys(layerState).forEach(n=>{layerState[n].fx=false;api.showLayer(n,layerState[n].user)})},
     paint(ns,cls){ns.forEach(n=>{const p=els[n];if(p){p.classList.add(cls);p.parentNode.appendChild(p)}})},
     unpaint(n,cls){const p=els[n];if(p)p.classList.remove(cls)},
     label(n){const c=byName[n];if(c)api.labelAt(c.cx,c.cy,n)},
@@ -430,11 +478,16 @@ function makeMap(host,onTap){
     // on: true (drag, pinch, wheel), "pinch" (two-finger touch only) or false.
     setInteractive(on){mode=on;pts.clear();g0=null;host.classList.toggle("pz",!!on)},
     // Shows or hides a layer; `user` remembers the player's own toggle.
-    async showLayer(name,on,{user}={}){const st=layerState[name]||(layerState[name]={user:false});if(user!==undefined)st.user=user;
-      if(on&&!layerEls[name]){const data=await loadLayer(name);if(!layerEls[name]){const g=document.createElementNS(NS,"g");g.setAttribute("class","L L-"+name);
-        g.innerHTML=data.map(f=>`<path data-i="${f.i}" d="${f.d}"/>`).join("");layersG.appendChild(g);layerEls[name]=g}}
-      if(layerEls[name])layerEls[name].style.display=on?"":"none"},
+    // The wish is recorded before loading, so the last call wins even if an earlier one is still loading.
+    async showLayer(name,on,{user}={}){const d=layerDef(name);if(!d)throw new Error("layer "+name);
+      const st=layerState[name]||(layerState[name]={user:false,on:false,fx:false});if(user!==undefined)st.user=user;st.on=!!on;
+      if(on&&!layerEls[name])await mount(d);
+      syncLayer(name)},
     layerOn(name){return!!(layerState[name]&&layerState[name].user)},
+    // Cleanup: removes a layer's elements (its state and the loaded data stay; showing it again redraws it).
+    dropLayer(name){const g=layerEls[name];if(g){g.remove();delete layerEls[name]}},
+    // Taps on features of interactive layers: fn(layerId, featureId).
+    onFeature(fn){onFeature=fn},
     // Discovery: small diamonds at items' map positions; tap → onOpen(id).
     discover(items,onOpen){api.clearDiscover();onDisc=onOpen;
       items.forEach(it=>{const g=document.createElementNS(NS,"g");g.dataset.id=it.id;g._x=it.location.x;g._y=it.location.y;
@@ -443,7 +496,7 @@ function makeMap(host,onTap){
     clearDiscover(){discG.innerHTML="";dmarks=[];onDisc=null},
     focusPoint(x,y){const w=Math.min(vb[2],160);api.view([x-w/2,y-w/4,x+w/2,y+w/4])},
     async feature(layer,id,cls){await api.showLayer(layer,true);const p=layerEls[layer]&&layerEls[layer].querySelector(`path[data-i="${id}"]`);
-      if(p){p.setAttribute("class","fx"+(cls?" "+cls:""));p.parentNode.appendChild(p)}}
+      if(p){p.setAttribute("class","fx"+(cls?" "+cls:""));p.parentNode.appendChild(p);layerState[layer].fx=true;syncLayer(layer)}}
   };
   return api;
 }
@@ -739,7 +792,7 @@ function afterResult(d,el){
    The server picks the questions, checks every answer and computes every
    point (POST /sessions/:id/answers). The client only displays. */
 let EG=null;
-function resetGameMap(){gameMap.setInteractive(false);gameMap.clear();["rivers","lakes"].forEach(n=>gameMap.showLayer(n,false,{user:false}).catch(()=>{}));
+function resetGameMap(){gameMap.setInteractive(false);gameMap.clear();Object.keys(LAYERS).forEach(n=>gameMap.showLayer(n,false,{user:false}).catch(()=>{}));
   const b=$("gameMap").querySelector(".mapbtns");if(b)b.remove()}
 function leaveEngine(){if(!EG||EG.done)return;EG.done=true;api("POST",`/sessions/${EG.sid}/abandon`).catch(()=>{})}
 async function startEngine(l){
@@ -753,7 +806,7 @@ async function startEngine(l){
   finally{starting=false}
 }
 function mapButtons(){const host=$("gameMap");const w=document.createElement("div");w.className="mapbtns";
-  w.innerHTML=`<button data-l="rivers">Rivers</button><button data-l="lakes">Lakes</button><button data-fit>⤢</button>`;
+  w.innerHTML=Object.values(LAYERS).filter(d=>d.toggle).map(d=>`<button data-l="${d.id}">${esc(d.name)}</button>`).join("")+`<button data-fit>⤢</button>`;
   w.onclick=async e=>{const b=e.target.closest("button");if(!b)return;haptic("tap");
     if(b.dataset.fit!==undefined){focusQ(EG.qs[EG.i]);return}
     const n=b.dataset.l,on=!gameMap.layerOn(n);b.classList.toggle("on",on);

@@ -26,6 +26,7 @@ Last updated: 2026-11-28 (v2.3.0 live; v2.4.0 Discovery System implemented and t
 | **Public documentation site (`docs-site/`): versioned Markdown, static site, search, AI index, release generator, validation, atomic publication in `deploy.yml`; docs for 2.3.0** | unreleased (app 2.3.0) |
 | **Scoring ÷10, Level 1 Hard = 2× Easy, versioned score scale (history normalized on read)** | v2.1.0 |
 | **Discovery System: shared engine, API and client module for all games; map markers and cards; history; 59 verified items; AI drafts and review CLI; translation model** | v2.4.0 (not deployed) |
+| **Map layer architecture, phase 1: layer registry, data providers, zoom ranges, content-hashed layer URLs (no visual change)** | v2.4.0 (not deployed) |
 | **Unlocking by lifetime score (1,000 / 3,000 / 6,000 / 10,000), `user_profiles.level`, name line with score and level** | v2.1.0 |
 
 ## Current stage
@@ -71,4 +72,4 @@ Phase A (platform foundation) and Phase B (question engine) are complete. Phases
 
 ## Future improvements
 
-MapLibre GL / vector tiles if layers grow beyond what SVG handles comfortably; PostGIS if spatial queries become necessary; a staging environment; Prisma drift check in CI.
+Map layers, next phases: new layers through the `LAYERS` registry; viewport-based loading if a layer gets too large for one file; MapLibre GL / vector tiles (roads, cities, terrain) if layers grow beyond what SVG handles comfortably, which needs a tile source chosen under its usage policy and approval for any paid service; PostGIS if spatial queries become necessary; a staging environment; Prisma drift check in CI.
