@@ -66,3 +66,31 @@ test('index.html carries the current content hash of every map layer file', asyn
   // Every layer the content references exists as a file the client can load.
   for (const layer of Object.keys(json('content/layers-index.json')).filter((k) => !k.startsWith('_'))) assert.ok(want[`${layer}.json`], layer);
 });
+
+// Background layers built by tools/build-geo-layers.js (Natural Earth). They
+// carry no feature ids (nothing in the game refers to them), stay inside the
+// 1000×500 map, and every raster tile they name exists with the hash the page
+// uses for its URL, so a rebuilt tile is never served from a stale cache.
+test('background layer files are well-formed and their terrain tiles match their hashes', async () => {
+  const { createHash } = await import('node:crypto');
+  const dir = new URL('../../layers/', import.meta.url);
+  const inMap = ([x, y]) => x >= 0 && x <= 1000 && y >= 0 && y <= 500;
+  for (const id of ['terrain', 'roads', 'regions', 'cities']) {
+    const data = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'));
+    assert.ok(!Array.isArray(data), `${id}: object format, not rivers/lakes features`);
+    for (const l of data.lines || []) assert.ok(Number.isFinite(l.t) && /^M/.test(l.d), `${id} line`);
+    for (const p of data.points || []) assert.ok(inMap(p) && Number.isFinite(p[2]) && [0, 1, 2].includes(p[3]) && typeof p[4] === 'string' && p[4], `${id} point ${p}`);
+    for (const p of data.labels || []) assert.ok(inMap(p) && Number.isFinite(p[2]) && typeof p[3] === 'string' && p[3], `${id} label ${p}`);
+    assert.ok((data.lines || []).length + (data.points || []).length + (data.labels || []).length > 0, `${id} has content`);
+  }
+  const { raster } = JSON.parse(readFileSync(new URL('terrain.json', dir), 'utf8'));
+  for (const level of raster.levels) {
+    assert.equal(Object.keys(level.tiles).length, level.cols * level.rows);
+    for (const [k, h] of Object.entries(level.tiles)) {
+      const buf = readFileSync(new URL(`${level.path}${k}.png`, dir));
+      assert.equal(createHash('sha256').update(buf).digest('hex').slice(0, 10), h, `${level.path}${k}.png`);
+    }
+  }
+  // Rivers and lakes keep their v2.0 format: the backend refers to their feature ids.
+  for (const id of ['rivers', 'lakes']) assert.ok(Array.isArray(JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'))));
+});

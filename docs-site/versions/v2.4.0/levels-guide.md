@@ -73,7 +73,7 @@ Water on the map: rivers, lakes, waterfalls, seas, oceans, straits and canals.
 - **Categories with questions:** Rivers, Lakes, Waterfalls, Seas, Oceans, Straits, Canals.
 - **Categories without questions yet:** River basins (shown as "soon" on the introduction screen).
 - **Question examples:** identify a highlighted river or lake; select every country a river flows through; which seas a strait connects; warm and cold ocean currents; deepest trenches and lakes; match rivers with their mouths.
-- **Map layers:** the Map Layers button shows Rivers and Lakes as background layers.
+- **Map layers:** the Map Layers button shows Rivers and Lakes, and also Terrain / Mountains, Roads, Regions and Cities, as background layers.
 
 ## Level 3 · Earth Explorer (×3)
 

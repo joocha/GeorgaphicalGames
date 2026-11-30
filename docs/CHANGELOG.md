@@ -57,6 +57,21 @@ Manual: `pg_dump`, `npm run db:migrate:deploy` (safe while v2.3.0 runs), `npm ru
 - `showLayer(id, true)` rejects a layer without a source. No change to Level 1 (no panel), scoring, rounds, API or database.
 - Tests: `npm test` **116 passing** (no backend change); `docs-site` tests 11 passing. Browser check (Chromium headless, 390×780 touch and 1280×860 desktop, mocked API): **51/51**: no control in Level 1; label and two buttons; open, close by button, outside tap, Escape and ⤢; six rows with the expected initial state; toggling keeps the panel open; Rivers + Lakes on together and drawn; "Soon" rows can't be switched on; panel stays inside the map; state kept on reopen and on the next round; answering by option with the panel open; reveal highlight; a map tap with the panel open only closes it, the next tap answers; reset removes the control and the player's layers; one request per layer file; no page errors. Screenshots reviewed.
 
+### Map layers, phase 3: Terrain, Roads, Regions, Cities (2026-12-01)
+- **Four new layers** in the Map Layers panel, from **Natural Earth** (public domain), built offline by the new `tools/build-geo-layers.js` (`npm run build-geo-layers`) into static files in `layers/`:
+  - **Terrain / Mountains**: shaded relief (SR_50M) as transparent black/white palette PNGs that work on light and dark themes: one overview image plus 8×4 detail tiles loaded only for the visible area when the screen needs them; mountain peaks (632).
+  - **Roads**: 1:10m highways and main roads, merged per zoom tier (4 tiers).
+  - **Regions**: 1:10m first-level boundaries (dashed) and 2,497 region names.
+  - **Cities**: 7,054 places (national capitals in red, first-level capitals larger dots).
+- **Zoom tiers**: every feature appears from Natural Earth's own `min_zoom` (`min_label` for region names); the map's zoom is now measured in the same web-map unit (depends on screen width). Per-layer `minZoom`, `maxZoom`, `zoomOffset`, `labelOffset` in `LAYERS`. Phase 1's `minZoom`/`maxZoom` unit changed accordingly (rivers and lakes have no limits).
+- **Names** of cities, regions and peaks: shown only after the round is answered (`map.layerNames()`, owner's decision), placed without overlaps, most important first, never under the map's controls, capped by screen area (12–60).
+- Layers are drawn in a fixed order (terrain, regions, rivers, lakes, roads, cities) whatever order they load in. Points and lines keep a constant screen size (`vector-effect: non-scaling-stroke`). Names and terrain tiles are laid out once the view settles, not every frame.
+- Map Layers panel: no "Soon" rows any more; credit line "Map data: Natural Earth".
+- `tools/fetch-layers.js`: downloads the new sources and the shaded relief zip (extracted in plain Node); keeps files already downloaded. `tools/build-layers.js` (rivers, lakes) is unchanged; their files and feature ids are byte-identical.
+- **Not used**, with reasons recorded in [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md#map-layers) and [GEOGRAPHIC_DATA_SOURCES.md](GEOGRAPHIC_DATA_SOURCES.md): OpenStreetMap, OpenTopoMap, Copernicus DEM (owner's decision, 2026-12-01). No runtime external requests, no API keys, no new dependency, no database or API change.
+- Size: `layers/` +1.3 MB JSON (≈ 0.4 MB gzipped) and +2.5 MB PNG; nothing loads until a player turns a layer on.
+- Tests: `npm test` **117 passing** (new: background layer files well-formed, in the map, every terrain tile present with the hash the page uses). Browser check (Chromium headless, 390×780 at 3× and 1280×860, mocked API): **31/31 on each**: every new layer alone (world and zoomed: drawn, more tiers when zoomed, no names before answering, hidden when switched off), all six together, river highlight and reveal unchanged, names after answering (cities, regions in the USA, peaks in the Alps) without overlaps (≥ 2 px apart in the dense USA view) and never under the controls, terrain detail tiles only for the visible area, names hidden again next round, player layers kept, Roads/Regions follow their `minZoom`, country tap through all layers answers, each layer file requested once, no page errors. Phase 2 panel checks: all pass except the three that asserted the four layers were "Soon" (no longer true). Screenshots reviewed (phone and desktop).
+
 ### Known issues
 - English only (the data model and fallback for other languages are ready).
 - Rivers and other line/area objects are shown as cards; highlighting their geometry from a Discovery is not implemented.
@@ -64,6 +79,7 @@ Manual: `pg_dump`, `npm run db:migrate:deploy` (safe while v2.3.0 runs), `npm ru
 - Images are loaded from Wikimedia's servers when a sheet opens.
 - The seed items were written with AI assistance from verified facts: a human spot-check is recommended before import to production.
 - Not yet checked on physical iOS/Android devices or inside the real Telegram client.
+- Map layers: names are English (Natural Earth); the closest terrain detail is soft; Natural Earth roads are generalized; the most detailed tiers (zoom 7–8) appear only on large screens. Not yet checked in Safari/WebKit (Telegram on iOS).
 
 ## [Unreleased] – Public documentation platform (app version stays 2.3.0)
 

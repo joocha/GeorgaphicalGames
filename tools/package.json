@@ -6,7 +6,8 @@
     "build-map": "node build-map.js",
     "build-app": "node build-app.js",
     "fetch-layers": "node fetch-layers.js",
-    "build-layers": "node build-layers.js"
+    "build-layers": "node build-layers.js",
+    "build-geo-layers": "node build-geo-layers.js"
   },
   "dependencies": { "topojson-client": "^3.1.0", "world-atlas": "^2.0.2" }
 }

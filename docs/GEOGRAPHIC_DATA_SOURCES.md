@@ -6,15 +6,17 @@ The game's facts come from reliable, licensed, attributed sources. They are stor
 
 | Code | Provider | Licence | Used for | Evaluated / used |
 |---|---|---|---|---|
-| `natural_earth` | [Natural Earth](https://www.naturalearthdata.com/) | Public domain | Country shapes (1:110m via `world-atlas`), rivers and lakes (1:50m) | ✅ used |
+| `natural_earth` | [Natural Earth](https://www.naturalearthdata.com/) | Public domain | Country shapes (1:110m via `world-atlas`), rivers and lakes (1:50m); background map layers: shaded relief (1:50m raster), mountain peaks, roads, first-level administrative boundaries and names, populated places (1:10m) | ✅ used |
 | `wikidata` | [Wikidata](https://www.wikidata.org/) | CC0 | Coordinates (P625), countries (P17), mouths (P403), ranges (P4552), elevations (P2044) via `wbgetentities` | ✅ used |
 | `wikipedia` | [Wikipedia](https://en.wikipedia.org/) | CC BY-SA 4.0 | Confirming descriptive facts; resolving cases where Wikidata is incomplete. Facts only, no text copied | ✅ used |
 | `usgs_mcs_2026` | [USGS Mineral Commodity Summaries 2026](https://pubs.usgs.gov/periodicals/mcs2026/) | Public domain (US Gov.) | Mine production, reserves, identified resources | ✅ used |
 | `nile_basin_initiative` | [Nile Basin Initiative](https://nilebasin.org/nile-basin) | facts only | Nile basin countries | ✅ used |
 | `world_bank_wdi` | [World Bank WDI](https://data.worldbank.org/) | CC BY 4.0 | Population, density, merchandise exports (API v2) | ✅ used |
-| OpenStreetMap | [OSM](https://www.openstreetmap.org/) | ODbL (share-alike) | Roads, tunnels, cities | ⏳ evaluated, not used: share-alike obligations for derived databases need a legal decision first; not needed for the v2 sample |
+| OpenStreetMap | [OSM](https://www.openstreetmap.org/) | ODbL (share-alike) | Roads, tunnels, cities | ⏳ evaluated, not used: share-alike obligations for derived databases need a legal decision first; not needed for the v2 sample. Re-evaluated 2026-12-01 for the map layers: not used (see [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md#map-layers), decision of 2026-12-01) |
+| OpenTopoMap | [OpenTopoMap](https://opentopomap.org/) | CC BY-SA (tiles) | Topographic map tiles | ⏳ evaluated 2026-12-01, not used: Web Mercator raster tiles can't be overlaid on the SVG map; a public tile server isn't for app-scale traffic |
+| Copernicus DEM | [Copernicus Data Space](https://dataspace.copernicus.eu/) | Copernicus licence (attribution) | Elevation, hillshade | ⏳ evaluated 2026-12-01, not used: needs GDAL processing of very large downloads; Natural Earth's shaded relief covers the map's zoom range |
 
-Attribution shown to players: every answer shows its source name and data year. Natural Earth needs no attribution, but it is credited in `README.md`. When adding CC BY or CC BY-SA facts, keep `data_sources.attribution` filled in.
+Attribution shown to players: every answer shows its source name and data year. Natural Earth needs no attribution, but it is credited in `README.md` and in the Map Layers panel ("Map data: Natural Earth"). When adding CC BY or CC BY-SA facts, keep `data_sources.attribution` filled in.
 
 ## Data formats
 
@@ -22,6 +24,8 @@ Attribution shown to players: every answer shows its source name and data year. 
 |---|---|---|
 | `index.html` → `const MAP` | country SVG paths in map coordinates + neighbours | `tools/build-map.js` (world-atlas TopoJSON) |
 | `layers/rivers.json`, `layers/lakes.json` | `[{i, d, b}]`: id, SVG path, bbox; no names | `tools/build-layers.js` (Natural Earth GeoJSON) |
+| `layers/terrain.json`, `roads.json`, `regions.json`, `cities.json` | `{lines: [{t, d}], points: [[x, y, t, c, name]], labels: [[x, y, t, name]], raster: {levels}}`; `t` = Natural Earth `min_zoom`/`min_label`; no ids | `tools/build-geo-layers.js` (Natural Earth GeoJSON and SR_50M GeoTIFF) |
+| `layers/terrain/<level>/<col>_<row>.png` | shaded relief as transparent black/white palette PNGs (level 0: 1350×675, level 1: 8×4 tiles of 675 px) | `tools/build-geo-layers.js` |
 | `backend/content/layers-index.json` | content key → feature id + bbox | `tools/build-layers.js` |
 | `backend/content/map-countries.json` | country names on the map + neighbours | `tools/build-app.js` |
 | `backend/content/sources.json` | data sources + countries not on the map | hand-edited, reviewed |
@@ -85,7 +89,7 @@ How the Discovery seed set (v2.4.0, 59 items, `discovery/geography.json`) was ve
 | USGS statistics | production 2024, reserves/resources as published Feb 2026 | yearly (February) |
 | World Bank | 2024 | yearly |
 | Wikidata/Wikipedia facts | retrieved 2026-11-17 | when content is touched |
-| Natural Earth | master branch, retrieved 2026-11-17 | rarely |
+| Natural Earth | master branch, retrieved 2026-11-17 (rivers, lakes) and 2026-12-01 (roads, places, admin-1, elevation points; shaded relief SR_50M v2.0) | rarely |
 
 `data_sources.retrieved_at` and per-row `data_year` record this in the database.
 
@@ -94,5 +98,7 @@ How the Discovery seed set (v2.4.0, 59 items, `discovery/geography.json`) was ve
 - The country map is 1:110m: Monaco, Liechtenstein, Singapore, Bahrain and other micro-states can't be tapped. Questions list them in `offMapAnswers` and in the explanation.
 - In 1:110m data, French Guiana is part of France's shape, so the Amazon rainforest country set isn't asked as a map question.
 - Mountain ranges, deserts and routes have no area or line geometry yet (they are markers or focus boxes). Natural Earth's `geography_regions_polys` could add ranges later.
+- Background layers are map context, not game facts: city, region and peak names are Natural Earth's map labels (English names where present) and are not checked against encyclopedic sources; no populations or elevations are shown. Questions never refer to them.
+- Natural Earth 1:10m roads are a generalized network (highways and main roads), not a complete road map; first-level boundaries are 1:10m and don't always meet the 1:110m country borders exactly. Shaded relief is 1:50m (about 4 km per pixel at the detail level), soft at the closest zoom.
 - Rivers cross the antimeridian nowhere in the curated set; the layer builder doesn't handle wrap-around.
 - No energy statistics (oil, gas, coal production) yet: choose and document a source (EIA International or Energy Institute Statistical Review) first.

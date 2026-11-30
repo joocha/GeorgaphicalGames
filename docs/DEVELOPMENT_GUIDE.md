@@ -41,16 +41,19 @@ Tools:
 ```bash
 cd tools && npm install       # only needed for build-map (world-atlas)
 npm run build-app             # template → ../index.html (+ backend/content/map-countries.json)
-npm run fetch-layers          # Natural Earth GeoJSON → tools/.cache/
-npm run build-layers          # → ../layers/*.json + backend/content/layers-index.json
+npm run fetch-layers          # Natural Earth GeoJSON + shaded relief → tools/.cache/ (keeps files already there)
+npm run build-layers          # → ../layers/rivers.json, lakes.json + backend/content/layers-index.json
+npm run build-geo-layers      # → ../layers/terrain.json (+ terrain/ tiles), roads.json, regions.json, cities.json
+                              #   (optional: one layer, e.g. `node build-geo-layers.js terrain`)
 npm run build-map             # world-atlas → tools/map.json (then build-app embeds it)
 ```
 `build-app` keeps the bot username from the current `index.html` (`geoaigames_bot`) unless `BOT_USERNAME` is set.
 
 Map layers (architecture: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md#map-layers)):
-- After `build-layers`, **always run `build-app`**: it stamps each layer URL with the file's content hash (`?v=…`), so browsers never use a stale layer. `npm test` (`tooling.test.js`) fails if `index.html` carries an outdated hash.
+- Background layers (terrain, roads, regions, cities) come from `build-geo-layers.js` (plain Node, no dependencies: it reads the uncompressed GeoTIFF and writes PNG tiles itself). It never touches rivers or lakes. About 160 MB of downloads in `tools/.cache/`; the outputs (≈ 1.3 MB JSON, ≈ 2.5 MB PNG) are committed like the other layers.
+- After `build-layers` or `build-geo-layers`, **always run `build-app`**: it stamps each layer URL with the file's content hash (`?v=…`), so browsers never use a stale layer. `npm test` (`tooling.test.js`) fails if `index.html` carries an outdated hash.
 - `LAYER_BASE` (optional): where layer files are fetched from, default `layers/` (same origin). A relative path or `https://` URL ending in `/`; another origin must send CORS headers. Kept from the current `index.html` unless set.
-- HTTP caching (Nginx, set by an administrator; not in this repository): layer URLs change whenever their content changes, so `layers/` can be served with a long `Cache-Control` (e.g. `public, max-age=604800`); Nginx's default `ETag`/`Last-Modified` handle revalidation. Keep `index.html` short-lived (`no-cache`) so players get new hashes.
+- HTTP caching (Nginx, set by an administrator; not in this repository): layer URLs change whenever their content changes, so `layers/` (JSON and terrain PNG tiles) can be served with a long `Cache-Control` (e.g. `public, max-age=604800`); enable gzip for `application/json` (the layer JSON shrinks about 3×); Nginx's default `ETag`/`Last-Modified` handle revalidation. Keep `index.html` short-lived (`no-cache`) so players get new hashes.
 
 ## Commands (backend)
 
