@@ -79,7 +79,7 @@ All levels with the player's state. Also records newly met unlock rules (sticky)
                 "completed": false, "accuracy": null, "mastery": { "mastered": 0, "total": 22 } }
 } ], "newlyUnlocked": [], "player": {"totalScore": 1095, "gamesPlayed": 2, "level": 2} }
 ```
-Level 1 has `engine: "client"`, `modes` easy/hard (`points.correct` 10 / 20, `maxScore` 135 / 270), `categories[].questions = null`, `mastery = null`. `unlockProgress` is set for levels whose rule is `total_score` (otherwise `null`). `modes[].points` (v2.1.0) is what the Mini App displays and uses to count Level 1 points; the server still validates.
+`countsTowardsScore` is `false` for a tour (number 11 and up): always outside the lifetime score and the player's level. Level 1 has `engine: "client"`, `modes` easy/hard (`points.correct` 10 / 20, `maxScore` 135 / 270), `categories[].questions = null`, `mastery = null`. `unlockProgress` is set for levels whose rule is `total_score` (otherwise `null`). `modes[].points` (v2.1.0) is what the Mini App displays and uses to count Level 1 points; the server still validates.
 
 ### `POST /sessions`
 Body, either form:
@@ -114,7 +114,7 @@ Body `{round, answer}`, with `answer` per mode: `{optionIds:[...]}`, `{countries
   "object": {"name":"Bosporus","type":"strait","shape":{"kind":"point","x":580.8,"y":135.8}},
   "source": {"name":"Wikipedia (English)","url":"https://en.wikipedia.org/","year":null} }
 ```
-`correct` is `{countries:[...]}` for map modes and `{pairs, labels}` for matching. Errors: `409 round_out_of_order | round_already_answered | session_closed`, `404 round_not_found`, `422 invalid_answer`, `400 not_question_engine`.
+`correct` is `{countries:[...]}` for map modes and `{pairs, labels}` for matching. `funFact` and `referenceUrl` are present only for questions that have them (the World Heritage tour). Errors: `409 round_out_of_order | round_already_answered | session_closed`, `404 round_not_found`, `422 invalid_answer`, `400 not_question_engine`.
 
 ### `POST /sessions/:id/complete`
 - Level 1 / client-run: body `{score, correctCount, bestStreak?, stars?, details?}`. `score` is the **base** score; it is checked against the rules the session started with (e.g. Easy, 3 correct: 30–33), then multiplied.

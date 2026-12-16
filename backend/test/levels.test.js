@@ -17,6 +17,10 @@ let h;
 before(async () => { h = await startHarness(); });
 after(async () => { await h.stop(); });
 
+// The numbered geography levels of a /levels response; tours are tested in
+// test/world-heritage.test.js.
+const numbered = (levels) => levels.filter((l) => l.number < 11);
+
 // Plays a whole question-engine session; `answerFor(round, question)` returns
 // the answer body or null for "the correct answer".
 async function playEngineSession(token, level, answerFor = () => null) {
@@ -80,7 +84,7 @@ describe('levels', () => {
       assert.equal(by[code].streakBonusPerStep, 1);
       assert.equal(by[code].streakBonusCap, 5);
     }
-    const { rows: levels } = await h.db.query(`SELECT number, unlock_rule FROM game_levels ORDER BY number`);
+    const { rows: levels } = await h.db.query(`SELECT number, unlock_rule FROM game_levels WHERE number < 11 ORDER BY number`);
     assert.deepEqual(levels.map((l) => l.unlock_rule), [
       { type: 'always' },
       { type: 'total_score', min: 1000 },
@@ -105,9 +109,9 @@ describe('levels', () => {
     const res = await h.call('GET', '/levels', { token });
     assert.equal(res.status, 200);
     const levels = res.body.levels;
-    assert.deepEqual(levels.map((l) => [l.number, l.code, l.multiplier]),
+    assert.deepEqual(numbered(levels).map((l) => [l.number, l.code, l.multiplier]),
       [[1, 'atlas', 1], [2, 'hydro', 2], [3, 'earth', 3], [4, 'resources', 4], [5, 'master', 5]]);
-    assert.deepEqual(levels.map((l) => l.unlocked), [true, false, false, false, false]);
+    assert.deepEqual(numbered(levels).map((l) => l.unlocked), [true, false, false, false, false]);
     assert.equal(levels[1].unlockHint, 'Reach 1,000 total points to unlock');
     assert.deepEqual(levels[1].unlockProgress, { score: 0, required: 1000 });
     assert.deepEqual(res.body.player, { totalScore: 0, gamesPlayed: 0, level: 1 });
@@ -155,7 +159,7 @@ describe('levels', () => {
     const levels = (await h.call('GET', '/levels', { token })).body.levels;
     assert.equal(levels[0].best, 160);
     assert.equal(levels[0].modes.find((m) => m.code === 'hard').best, 160);
-    assert.deepEqual(levels.map((l) => l.unlocked), [true, false, false, false, false]);
+    assert.deepEqual(numbered(levels).map((l) => l.unlocked), [true, false, false, false, false]);
     assert.deepEqual(levels[1].unlockProgress, { score: 160, required: 1000 });
   });
 
@@ -176,7 +180,7 @@ describe('levels', () => {
     assert.deepEqual(events.rows.map((e) => e.payload.level), ['hydro']);
 
     const levels = (await h.call('GET', '/levels', { token })).body.levels;
-    assert.deepEqual(levels.map((l) => l.unlocked), [true, true, false, false, false]);
+    assert.deepEqual(numbered(levels).map((l) => l.unlocked), [true, true, false, false, false]);
     assert.deepEqual(levels[2].unlockProgress, { score: 1000, required: 3000 });
   });
 
@@ -364,7 +368,7 @@ describe('levels', () => {
     await h.db.query(`UPDATE game_levels SET unlock_rule = '{"type":"total_score","min":999999}' WHERE code IN ('hydro', 'earth')`);
     try {
       const res = (await h.call('GET', '/levels', { token })).body;
-      assert.deepEqual(res.levels.map((l) => l.unlocked).slice(0, 4), [true, true, true, true]);
+      assert.deepEqual(numbered(res.levels).map((l) => l.unlocked).slice(0, 4), [true, true, true, true]);
       assert.equal(res.player.level, 4);
       // A new player is held to the new rule.
       const fresh = await h.login({ id: 700000003, first_name: 'Nika' });
@@ -385,7 +389,7 @@ describe('levels', () => {
     await h.db.query(`DELETE FROM game_results WHERE user_id = $1`, [p.userId]);
     const after = (await h.call('GET', '/levels', { token: p.token })).body;
     assert.deepEqual(after.player, { totalScore: 0, gamesPlayed: 0, level: 3 });
-    assert.deepEqual(after.levels.map((l) => l.unlocked), [true, true, true, false, false]);
+    assert.deepEqual(numbered(after.levels).map((l) => l.unlocked), [true, true, true, false, false]);
     assert.equal((await h.call('POST', '/sessions', { token: p.token, body: { level: 'earth' } })).status, 201);
     // The database refuses to lower it too.
     await assert.rejects(h.db.query(`UPDATE user_profiles SET level = 1 WHERE user_id = $1`, [p.userId]), /cannot decrease/);
@@ -398,7 +402,7 @@ describe('levels', () => {
       [p.userId],
     );
     const levels = (await h.call('GET', '/levels', { token: p.token })).body.levels;
-    assert.deepEqual(levels.map((l) => l.unlocked), [true, false, false, false, true]);
+    assert.deepEqual(numbered(levels).map((l) => l.unlocked), [true, false, false, false, true]);
     assert.equal(levels[4].unlockSource, 'admin');
     // An out-of-order grant doesn't raise the level (it would open 2-4).
     assert.equal((await progressOf(p.token)).level, 1);
@@ -617,7 +621,7 @@ describe('upgrade from v2.0 keeps unlocks and history', () => {
     // 2700 on the original scale counts as 270; Level 2 stays open below 1,000.
     assert.deepEqual(res.body.player.progress, { totalScore: 270, gamesPlayed: 1, level: 2 });
     const levels = (await v2.call('GET', '/levels', { token: res.body.token })).body.levels;
-    assert.deepEqual(levels.map((l) => l.unlocked), [true, true, false, false, false]);
+    assert.deepEqual(numbered(levels).map((l) => l.unlocked), [true, true, false, false, false]);
     assert.equal(levels[1].best, 270);
   });
 

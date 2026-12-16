@@ -74,6 +74,8 @@ SELECT sum(CASE WHEN r.scoring_version >= 2 THEN r.score ELSE round(r.score / 10
 ```
 Every completed game of the player counts, in any level or game. It is computed from `game_results` every time and never stored, so it can't drift. There is no separate scoring table.
 
+**Tours don't count.** A mode with `config.countsTowardsLifetimeScore = false` (the World Heritage tour) stores its results and has its own best, but is left out of the lifetime score (`countsTowardsScore()` in `services/progression.js`). Modes without the key count. Tours use level numbers from 11, so they can never become part of the contiguous 1..N that sets `user_profiles.level`; 6–10 stay free for geography levels.
+
 ### Unlocking (`game_levels.unlock_rule`)
 Current rules (cumulative lifetime score, not the score of one game):
 

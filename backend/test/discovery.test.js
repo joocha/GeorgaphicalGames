@@ -533,7 +533,8 @@ describe('upgrade from v2.3 keeps every existing row', () => {
           INSERT INTO game_results (session_id, user_id, game_mode_id, score, correct_count, total_rounds, best_streak, scoring_version)
           SELECT id, user_id, game_mode_id, 95, 8, 10, 5, 2 FROM s;`);
         before23 = await snapshot(db);
-        await applyMigrations(db, (n) => n >= '20261128');
+        // Only v2.4.0's own migration: later ones have their own upgrade tests.
+        await applyMigrations(db, (n) => n >= '20261128' && n < '20261217');
       },
     });
   });

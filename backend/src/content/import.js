@@ -143,7 +143,7 @@ export async function importContent(pool, content, { log = () => {} } = {}) {
         q.map ? JSON.stringify(q.map) : null, JSON.stringify(q.options), JSON.stringify(q.correctAnswers),
         q.factRef ? JSON.stringify(q.factRef) : null, q.explanation, q.basePoints, q.timeLimitSec,
         sourceId.get(q.sourceCode) ?? null, q.dataYear, q.language, q.isActive, q.verificationStatus, q.origin,
-        q.reviewedBy, q.reviewNote, q.contentHash];
+        q.reviewedBy, q.reviewNote, q.contentHash, q.funFact ?? null, q.referenceUrl ?? null];
 
       const existing = await db.query(`SELECT id, content_hash FROM question_bank WHERE code = $1 FOR UPDATE`, [q.code]);
       if (!existing.rows.length) {
@@ -151,9 +151,9 @@ export async function importContent(pool, content, { log = () => {} } = {}) {
           `INSERT INTO question_bank (code, level_id, category, subcategory, question_type, answer_mode, difficulty, question_text,
                question_description, map_object_type, map_object_id, map, options, correct_answers, fact_ref, explanation,
                base_points, time_limit_sec, data_source_id, data_year, language, is_active, verification_status, origin,
-               reviewed_by, review_note, content_hash, reviewed_at)
+               reviewed_by, review_note, content_hash, fun_fact, reference_url, reviewed_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24,
-                   $25, $26, $27, CASE WHEN $23::varchar = 'verified' THEN now() END)`,
+                   $25, $26, $27, $28, $29, CASE WHEN $23::varchar = 'verified' THEN now() END)`,
           params,
         );
         summary.questions.inserted++;
@@ -164,6 +164,7 @@ export async function importContent(pool, content, { log = () => {} } = {}) {
                map = $12, options = $13, correct_answers = $14, fact_ref = $15, explanation = $16, base_points = $17,
                time_limit_sec = $18, data_source_id = $19, data_year = $20, language = $21, is_active = $22,
                verification_status = $23, origin = $24, reviewed_by = $25, review_note = $26, content_hash = $27,
+               fun_fact = $28, reference_url = $29,
                reviewed_at = CASE WHEN $23::varchar = 'verified' THEN now() ELSE reviewed_at END,
                version = version + 1, updated_at = now()
            WHERE code = $1`,

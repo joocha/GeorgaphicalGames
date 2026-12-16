@@ -270,6 +270,9 @@ export function buildContent(raw) {
     if (q.object && !object) throw new Error(`${where}: unknown object "${q.object}"`);
     if (object && object.verificationStatus !== 'verified') throw new Error(`${where}: object "${q.object}" is not verified`);
 
+    if (q.funFact !== undefined && (typeof q.funFact !== 'string' || !q.funFact.trim())) throw new Error(`${where}: funFact must be a non-empty text`);
+    if (q.reference !== undefined && (typeof q.reference !== 'string' || !/^https:\/\/\S+$/.test(q.reference))) throw new Error(`${where}: reference must be an https:// URL`);
+
     // Map presentation.
     const map = q.map ? { ...q.map } : null;
     if (map) {
@@ -379,6 +382,10 @@ export function buildContent(raw) {
       correctAnswers,
       factRef: q.fact || null,
       explanation: q.explanation,
+      // Only present when given, so the content hash (and version) of questions
+      // without them stays what it was.
+      ...(q.funFact && { funFact: q.funFact.trim() }),
+      ...(q.reference && { referenceUrl: q.reference }),
       basePoints: q.basePoints ?? 100,
       timeLimitSec: q.timeLimitSec ?? null,
       sourceCode: q.source,

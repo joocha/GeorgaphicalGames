@@ -314,7 +314,8 @@ model OutboxEvent {
 // so the frontend never hard-codes them. Seeded by migration.
 model GameLevel {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  // 1..5. Unique; drives ordering and the "Level N" label.
+  // 1..5: geography levels ("Level N"). 11 and up: tours, which stand outside
+  // the 1..N progression (user_profiles.level). Unique; drives ordering.
   number           Int      @unique
   // Stable code used by the API and the content files, e.g. "hydro".
   code             String   @unique @db.VarChar(32)
@@ -433,6 +434,10 @@ model Question {
   // e.g. {"object":"danube","relation":"flows_through"}.
   factRef             Json?     @map("fact_ref") @db.JsonB
   explanation         String?
+  // Optional "Did you know?" line shown with the explanation.
+  funFact             String?   @map("fun_fact")
+  // Optional https page that confirms the answer ("Read more").
+  referenceUrl        String?   @map("reference_url")
   basePoints          Int       @default(100) @map("base_points")
   timeLimitSec        Int?      @map("time_limit_sec")
   dataSourceId        String?   @map("data_source_id") @db.Uuid

@@ -99,15 +99,22 @@ export function reveal(q) {
     correct,
     offMapAnswers: q.map?.offMapAnswers || [],
     explanation: q.explanation,
+    // Only on questions that have them; other answers look as before.
+    ...(q.fun_fact && { funFact: q.fun_fact }),
+    ...(q.reference_url && { referenceUrl: q.reference_url }),
     object: q.object_code ? { name: q.object_name, type: q.object_type, shape } : null,
     source: q.source_name ? { name: q.source_name, url: q.source_url, year: q.data_year } : null,
   };
 }
 
 // Columns selected wherever a question is presented or scored.
+// fun_fact and reference_url are read through to_jsonb so that the code also
+// runs on a database where migration 20261217000000 is still pending (deploys
+// don't migrate); a direct column reference would stop levels 2-5 until then.
 export const QUESTION_COLUMNS = `
   q.id, q.code, q.question_type, q.answer_mode, q.category, q.difficulty, q.question_text, q.question_description,
   q.map, q.options, q.correct_answers, q.explanation, q.base_points, q.time_limit_sec, q.data_year, q.version,
+  to_jsonb(q)->>'fun_fact' AS fun_fact, to_jsonb(q)->>'reference_url' AS reference_url,
   o.code AS object_code, o.name AS object_name, o.object_type, o.lat::float8 AS object_lat, o.lon::float8 AS object_lon,
   o.geometry_layer AS object_layer, o.geometry_feature_id AS object_feature_id, o.bbox AS object_bbox,
   s.name AS source_name, s.url AS source_url`;

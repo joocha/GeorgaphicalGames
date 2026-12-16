@@ -20,7 +20,8 @@ DECLARE
     expected text[] := ARRAY[
         '20261111000000_init', '20261111000100_seed_game_catalog',
         '20261117000000_v2_levels_question_engine', '20261117000100_seed_levels',
-        '20261118000000_v2_1_score_progression', '20261128000000_v2_4_discovery'];
+        '20261118000000_v2_1_score_progression', '20261128000000_v2_4_discovery',
+        '20261217000000_world_heritage_tour'];
     m text; ok boolean; v text; r record; missing text[] := '{}';
     rep text[] := '{}';   -- rows: status|check|detail
 BEGIN
@@ -68,19 +69,34 @@ BEGIN
     END LOOP;
 
     -- 4. Levels: five active, multipliers x1..x5, score-threshold unlock rules.
+    --    Tours (number 11 and up) are checked separately in 4b.
     IF to_regclass('game_levels') IS NULL THEN
         rep := rep || concat_ws('|', 'FAIL', 'levels', 'game_levels missing -> npm run db:migrate:deploy');
     ELSE
         EXECUTE $q$SELECT string_agg(number || ':x' || score_multiplier::int || ' ' || coalesce(unlock_rule->>'type', '?')
                                      || coalesce(' ' || (unlock_rule->>'min'), ''), '; ' ORDER BY number)
-                     FROM game_levels WHERE is_active$q$ INTO v;
+                     FROM game_levels WHERE is_active AND number < 11$q$ INTO v;
         EXECUTE $q$SELECT count(*) = 5
                           AND bool_and(score_multiplier = number)
                           AND bool_and(CASE number WHEN 1 THEN unlock_rule->>'type' = 'always'
                                                    ELSE unlock_rule->>'type' = 'total_score' END)
-                     FROM game_levels WHERE is_active$q$ INTO ok;
+                     FROM game_levels WHERE is_active AND number < 11$q$ INTO ok;
         rep := rep || concat_ws('|', CASE WHEN ok THEN 'OK' ELSE 'FAIL' END, 'levels', coalesce(v, 'none')
                 || CASE WHEN ok THEN '' ELSE ' -> expected 5 levels, xN, total_score rules (migration 20261118000000)' END);
+    END IF;
+
+    -- 4b. The World Heritage tour: outside the 1..N progression (number 11+) and
+    -- outside the lifetime score, otherwise it would unlock geography levels.
+    IF to_regclass('game_levels') IS NOT NULL THEN
+        EXECUTE $q$SELECT count(*) = 1
+                          AND bool_and(l.number >= 11 AND l.score_multiplier = 1)
+                          AND bool_and(gm.config->>'engine' = 'question_engine'
+                                       AND gm.config->>'countsTowardsLifetimeScore' = 'false')
+                     FROM game_levels l JOIN game_modes gm ON gm.level_id = l.id
+                    WHERE l.code = 'world_heritage'$q$ INTO ok;
+        rep := rep || concat_ws('|', CASE WHEN ok THEN 'OK' ELSE 'FAIL' END, 'tour world_heritage',
+                CASE WHEN ok THEN 'registered, outside the lifetime score'
+                     ELSE 'missing or misconfigured -> npm run db:migrate:deploy (migration 20261217000000)' END);
     END IF;
 
     -- 5. Scoring rules of the level modes (v2.1 scale).

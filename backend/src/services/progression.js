@@ -12,13 +12,19 @@ export const progressScoreSql = (r = 'r') =>
   `(CASE WHEN ${r}.scoring_version >= ${SCORING_VERSION} THEN ${r}.score
          ELSE round(${r}.score / ${LEGACY_SCORE_DIVISOR}.0)::int END)`;
 
+// Whether a mode's results count towards the lifetime score that unlocks the
+// geography levels. Only a mode that opts out (a tour) has the key:
+// game_modes.config.countsTowardsLifetimeScore = false.
+export const countsTowardsScore = (config) => config?.countsTowardsLifetimeScore !== false;
+const countsTowardsScoreSql = (gm) => `(${gm}.config->>'countsTowardsLifetimeScore') IS DISTINCT FROM 'false'`;
+
 // Lifetime totals of one player, always filtered by the authenticated
 // user's id (never a client-provided one).
 export async function scoreTotals(db, userId) {
   const { rows: [t] } = await db.query(
-    `SELECT coalesce(sum(${progressScoreSql('r')}), 0)::bigint AS total_score,
+    `SELECT coalesce(sum(${progressScoreSql('r')}) FILTER (WHERE ${countsTowardsScoreSql('gm')}), 0)::bigint AS total_score,
             count(*)::int AS games_played
-       FROM game_results r WHERE r.user_id = $1`,
+       FROM game_results r JOIN game_modes gm ON gm.id = r.game_mode_id WHERE r.user_id = $1`,
     [userId],
   );
   return { totalScore: Number(t.total_score), gamesPlayed: t.games_played };

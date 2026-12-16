@@ -25,7 +25,7 @@
 import { HttpError } from '../http-error.js';
 import { pointsSummary } from '../engine/scoring.js';
 import {
-  progressScoreSql, scoreTotals, lockProfileLevel, raiseProfileLevel, contiguousLevel,
+  progressScoreSql, scoreTotals, lockProfileLevel, raiseProfileLevel, contiguousLevel, countsTowardsScore,
 } from './progression.js';
 
 const levelName = (levels, number) => levels.find((l) => l.number === number);
@@ -201,6 +201,8 @@ export async function getLevelsOverview(db, userId) {
       })),
       rounds: l.session_config?.defaultRounds ?? 10,
       engine: engine ? 'question_engine' : 'client',
+      // false for a tour: playable like a level, outside the score progression.
+      countsTowardsScore: levelModes.every((m) => countsTowardsScore(m.config)),
       modes: levelModes.map((m) => ({
         game: m.game, code: m.code, name: m.name, difficulty: m.difficulty, rounds: m.rounds_per_session, best: m.best, plays: m.plays,
         points: pointsSummary(m.config),
@@ -217,7 +219,7 @@ export async function getLevelsOverview(db, userId) {
       best: p.best,
     };
   });
-  const level = Math.max(profileLevel, contiguousLevel(list));
+  const level = Math.max(profileLevel, contiguousLevel(list.filter((l) => l.countsTowardsScore)));
   if (level > profileLevel) await raiseProfileLevel(db, userId, level);
   return { levels: list, newlyUnlocked, player: { ...totals, level } };
 }

@@ -106,6 +106,7 @@ npm run db:status             # now works
 - `levels.test.js`: levels, progression, engine sessions, duplicates, stats, internal API, v1 → v2 upgrade.
 - `tooling.test.js`: Prisma CLI pins (development = server toolkit, never a runtime dependency), `prisma.config.js` loadable without the `prisma` package, db scripts through the wrapper, health check knows every migration.
 - `discovery.test.js` (v2.4.0): Discovery engine, content validation, the shared API for Level 1, Levels 2–5 and a new game, privacy, fallbacks, AI drafts, v2.3 → v2.4 upgrade.
+- `world-heritage.test.js`: the World Heritage tour: content, full games, every question, separation from the lifetime score and level, upgrade of a Level 5 player, health check.
 
 Adding a game, level, round, question type or subject? Follow the Discovery checklist in [DISCOVERY_SYSTEM.md](DISCOVERY_SYSTEM.md#13-developer-integration-guide).
 
@@ -189,6 +190,17 @@ psql "$DATABASE_URL" -c "SELECT verification_status, count(*), count(*) FILTER (
 Play a round in the Mini App: after the answer, "✦ Discover" chips appear under Next, and diamonds on the map. Optional switch: `DISCOVERY_ENABLED=false` in `backend/.env` + restart turns Discovery off without a deploy.
 
 Rollback: deploy the v2.3.0 commit; it ignores the new tables. Schema rollback (only if needed, after `pg_dump`): [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md#rollback-of-20261128000000).
+
+### World Heritage tour deployment
+Migration `20261217000000_world_heritage_tour` only adds. Order: deploy the code, then migrate and import. Until then the five levels work as before and the tour isn't shown.
+```bash
+cd /home/projects/geographical-games                                      # the live checkout, after the deploy
+bash backend/scripts/repair.sh --check                                    # read-only; expects the new migration to be missing
+bash backend/scripts/repair.sh                                            # backup, migrate, import content, restart, check again
+```
+By hand instead: `pg_dump`, then in `backend/`: `npm run db:tools:install`, `npm run db:status`, `npm run db:migrate:deploy`, `npm run content:check && npm run content:import`.
+
+Verify: the health check says `OK levels`, `OK tour world_heritage` and `OK questions world_heritage` (81 verified); in the Mini App the tour is the last card and your score and level are unchanged. Rollback: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md#rollback-of-20261217000000) (**hide the tour first**).
 
 ### Public documentation
 Every release also needs its public documentation (`docs-site/`): generate, review, freeze, commit with the release. The deploy publishes it after the API is healthy. Full process and the one-time server setup: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Tests: `cd docs-site && npm test`.

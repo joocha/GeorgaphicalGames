@@ -54,6 +54,15 @@
       "attribution": "The World Bank: World Development Indicators",
       "retrievedAt": "2026-11-17",
       "notes": "EN.POP.DNST (population density), SP.POP.TOTL (population), TX.VAL.MRCH.CD.WT (merchandise exports), via api.worldbank.org/v2."
+    },
+    {
+      "code": "unesco_whc",
+      "name": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/",
+      "license": "Facts only; no text reproduced",
+      "attribution": "UNESCO World Heritage Centre",
+      "retrievedAt": "2026-12-17",
+      "notes": "World Heritage List: official names, categories, years of inscription, coordinates and short descriptions (official XML export, https://whc.unesco.org/en/list/xml/). `inscribed` in geo-objects.json is the year UNESCO listed a site, never its construction date."
     }
   ],
   "extraCountries": [

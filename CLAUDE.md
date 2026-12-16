@@ -11,6 +11,7 @@ GeoAIGames is a geography learning platform played mainly as a **Telegram Mini A
 | 3 | Earth Explorer | ×3 | Server-run question engine |
 | 4 | Resource Explorer | ×4 | Server-run question engine |
 | 5 | Master Explorer | ×5 | Server-run question engine |
+| 11 | მსოფლიო მემკვიდრეობა (UNESCO), a **tour** | ×1 | Server-run question engine; outside the lifetime score and the player's level |
 
 It is a **production application with real players**. Treat every change as a change to a live system.
 
@@ -78,6 +79,7 @@ Before coding, check whether the request conflicts with a documented decision (t
 - `test/levels.test.js`: levels, unlocking, question engine, duplicates, statistics, the internal API and the v1 → v2 upgrade (end to end on PGlite).
 - `test/tooling.test.js`: production database tooling (Prisma CLI pin and toolkit, config, health check migration list).
 - `test/discovery.test.js`: the Discovery engine, Discovery content, the shared Discovery API for every game, and the v2.3 → v2.4 upgrade.
+- `test/world-heritage.test.js`: the World Heritage tour and its separation from the geography progression.
 
 Add tests with every behavioural change. Also run `npm run content:check` after editing content. For UI changes, rebuild `index.html` and check it in a browser (see `docs/DEVELOPMENT_GUIDE.md`, "Browser check").
 

@@ -12,6 +12,7 @@ PostgreSQL 13+ (uses the built-in `gen_random_uuid()`). Prisma owns the schema (
 | `20261117000100_seed_levels` | v2.0.0 | 5 `game_levels`; attaches the Telegram easy/hard modes to Level 1 (catalog rows only); game `explorer_levels` with modes `hydro`, `earth`, `resources`, `master` |
 | `20261118000000_v2_1_score_progression` | v2.1.0 | **Additive for player data:** `user_profiles.level` (NOT NULL DEFAULT 1, CHECK ≥ 1, trigger `user_profiles_level_never_decreases`), `game_results.scoring_version` (nullable SMALLINT); catalog: recalibrated `game_modes.config.scoring` (Level 1 Easy/Hard, levels 2–5) and `total_score` unlock rules on levels 2–5 |
 | `20261128000000_v2_4_discovery` | v2.4.0 | **Purely additive:** 3 new tables (`discovery_items`, `discovery_item_translations`, `discovery_views`), their indexes (4 GIN) and foreign keys, CHECKs. No existing table is changed |
+| `20261217000000_world_heritage_tour` | unreleased | **Additive:** nullable `question_bank.fun_fact`, `question_bank.reference_url` (CHECKs: not blank, https); level 11 `world_heritage` and its mode in `explorer_levels` (inserts, `ON CONFLICT DO NOTHING`) |
 
 Questions and geographic knowledge are **not** in migrations; they are imported from `backend/content/` ([GEOGRAPHIC_DATA_SOURCES.md](GEOGRAPHIC_DATA_SOURCES.md)).
 
@@ -31,6 +32,18 @@ Questions and geographic knowledge are **not** in migrations; they are imported 
 - Only `CREATE TABLE`, `CREATE INDEX`, `ADD CONSTRAINT` (foreign keys and CHECKs) **on the three new tables**. No existing table, column, constraint, trigger or row is touched; the foreign keys point *from* the new tables to `users`, `game_sessions`, `question_bank`, `geo_objects` and `data_sources`.
 - v2.3.0 code never reads the new tables, so the migration can run before the deploy with the API running.
 - Verified by "upgrade from v2.3 keeps every existing row" (`test/discovery.test.js`): migrations up to v2.3, a player with a result, then the v2.4 migration; users, profiles, identities, sessions, results, unlocks, modes and levels are byte-identical, and the player can log in and play.
+
+### Why the World Heritage migration is safe for production data
+- Two nullable columns without a default, two CHECKs on those columns, two catalog inserts. No `UPDATE` or `DELETE`.
+- It can run before or after the code is deployed. The new code reads both columns through `to_jsonb(q)`, so Levels 2–5 keep working while the migration is pending.
+- Verified by "upgrade to the World Heritage tour" (`test/world-heritage.test.js`): a Level 5 player with history; users, profiles, unlocks, sessions, results, levels and modes are identical after the migration, and the player stays Level 5 with the same score after playing the tour.
+
+### Rollback of `20261217000000`
+**Hide the tour before going back to older code.** Older code doesn't know `countsTowardsLifetimeScore` and would add tour points to the lifetime score, which could unlock levels permanently:
+```sql
+UPDATE game_levels SET is_active = false, updated_at = now() WHERE code = 'world_heritage';
+```
+Then deploy the previous commit. Leave the columns, rows and results in place; set `is_active = true` again after re-deploying.
 
 ### Rollback of `20261128000000`
 Roll back the code to v2.3.0 first; it ignores the new tables, so leaving them in place is the recommended rollback. Only if the schema must go (after `pg_dump`; this deletes the Discovery content and players' Discovery history, nothing else). Tested on PGlite on 2026-11-28:
@@ -121,6 +134,7 @@ Spec fields: `id, code (UK), level_id, category, subcategory, question_type, ans
 - `verification_status` ∈ `draft | in_review | verified | rejected`; `origin` ∈ `curated | ai_generated | imported`.
 - CHECK `question_bank_verified_is_reviewed`: verified ⇒ `reviewed_by` and `reviewed_at` set.
 - Only `verified AND is_active` rows are ever served (index `(level_id, verification_status, is_active)`).
+- `fun_fact`, `reference_url` (nullable): shown with the explanation; `data_year` stays the year of a statistic.
 
 ### Knowledge base (content; source of truth for facts)
 | Table | Key | Purpose |

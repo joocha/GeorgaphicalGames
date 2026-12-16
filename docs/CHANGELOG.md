@@ -2,6 +2,37 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/). Releases up to v1.4.8 were tagged by commit message only; their entries below are reconstructed from git history.
 
+## [Unreleased] – World Heritage tour (prepared 2026-12-17)
+
+The first playable tour next to the five levels: **მსოფლიო მემკვიდრეობა (UNESCO)**, code `world_heritage`. `backend/package.json` is not bumped yet; choose the version when releasing.
+
+### New features
+- A sixth card on the home screen, open to every player. Same engine, sessions, scoring (×1), repeat window and result screen as Levels 2–5.
+- **81 questions** (`backend/content/questions/tour-world-heritage.json`): Georgia 7, ancient sites 19, architecture and engineering 10, historic cities 11, sacred places 7, natural 16, mixed 11. Six existing question types; answer modes `options`, `map_single`, `pairs`.
+- Every answer shows the explanation, a "Did you know?" fact and a "Read more" link to the UNESCO page of the site. Questions may now have `funFact` and `reference`; answers to questions without them are unchanged.
+- 61 heritage sites in the knowledge base (`heritage_site`, relation `located_in`), source `unesco_whc`. Existing Discoveries (Baikal, Grand Canyon, Kilimanjaro, Everest...) appear automatically.
+
+### Changes
+- **Tours stand outside the geography progression.** `game_modes.config.countsTowardsLifetimeScore = false` keeps a mode's results out of the lifetime score, and the tour's number is 11, so `user_profiles.level` can't move. Modes without the key count as before.
+- `GET /levels`: each level has `countsTowardsScore`. `GET /me/stats`: `unlockedLevels` / `completedLevels` list the numbered levels only.
+- `health_check.sql`: still requires exactly five levels with their rules (numbers below 11) and checks the tour separately.
+
+### Database / API changes
+- Migration `20261217000000_world_heritage_tour` (**additive**): nullable `question_bank.fun_fact` and `reference_url` with CHECKs; one `game_levels` row and one `game_modes` row. No existing row changes.
+- `POST /sessions/:id/answers`: optional `funFact`, `referenceUrl`. `POST /internal/question-drafts` accepts `funFact`, `reference`.
+
+### Tests
+`npm test`: **138 passing** (18 new in `test/world-heritage.test.js`; `levels.test.js` compares the five numbered levels separately from the tour). `content:check` OK; the 168 earlier questions keep their content hash, so importing doesn't touch them. Browser check (Chrome, 390×780, local API on PGlite): a full tour game and a full Level 1 game through the UI, all answer modes, no page errors. Not run: `prisma validate` / `migrate diff` (the engine download was blocked in the build environment).
+
+### Deployment
+[DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md#world-heritage-tour-deployment).
+
+### Known issues
+- AI-assisted content, checked against UNESCO texts but **not yet by a person**: spot-check before importing to production.
+- The tour's name is Georgian; questions and the rest of the interface are English, like the other levels.
+- Anything outside this repository that sums `game_results.score` itself (for example an n8n workflow reading the database) must leave out modes with `countsTowardsLifetimeScore = false`.
+- The public documentation (`docs-site/versions/`) doesn't describe the tour yet; notes are in `NEXT.md`.
+
 ## [2.4.0] – unreleased (prepared 2026-11-28): Discovery System
 
 A shared Discovery System for every game: after each answered round, a few short, sourced extras related to the round. Purely additive: no change to answering, scoring, multipliers, progression or results.

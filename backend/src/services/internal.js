@@ -87,15 +87,16 @@ export async function createQuestionDraft(db, body = {}) {
     `INSERT INTO question_bank (code, level_id, category, subcategory, question_type, answer_mode, difficulty, question_text,
          question_description, map_object_type, map_object_id, map, options, correct_answers, fact_ref, explanation,
          base_points, time_limit_sec, data_source_id, data_year, language, is_active, verification_status, origin,
-         review_note, content_hash)
+         review_note, content_hash, fun_fact, reference_url)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, true,
-             'in_review', 'ai_generated', $22, $23)
+             'in_review', 'ai_generated', $22, $23, $24, $25)
      ON CONFLICT (code) DO NOTHING
      RETURNING id, code, verification_status`,
     [q.code, lvl.id, q.category, q.subcategory, q.questionType, q.answerMode, q.difficulty, q.questionText,
       q.questionDescription, q.mapObjectType, ids.rows[0].object_id, q.map ? JSON.stringify(q.map) : null,
       JSON.stringify(q.options), JSON.stringify(q.correctAnswers), q.factRef ? JSON.stringify(q.factRef) : null,
-      q.explanation, q.basePoints, q.timeLimitSec, ids.rows[0].source_id, q.dataYear, q.language, note, contentHash(q)],
+      q.explanation, q.basePoints, q.timeLimitSec, ids.rows[0].source_id, q.dataYear, q.language, note, contentHash(q),
+      q.funFact ?? null, q.referenceUrl ?? null],
   );
   if (!rowCount) throw new HttpError(409, 'draft_exists', 'A question with this code already exists');
   return { draft: { ...rows[0], factChecked: !!q.factRef } };

@@ -11,6 +11,7 @@ The game's facts come from reliable, licensed, attributed sources. They are stor
 | `wikipedia` | [Wikipedia](https://en.wikipedia.org/) | CC BY-SA 4.0 | Confirming descriptive facts; resolving cases where Wikidata is incomplete. Facts only, no text copied | ✅ used |
 | `usgs_mcs_2026` | [USGS Mineral Commodity Summaries 2026](https://pubs.usgs.gov/periodicals/mcs2026/) | Public domain (US Gov.) | Mine production, reserves, identified resources | ✅ used |
 | `nile_basin_initiative` | [Nile Basin Initiative](https://nilebasin.org/nile-basin) | facts only | Nile basin countries | ✅ used |
+| `unesco_whc` | [UNESCO World Heritage Centre](https://whc.unesco.org/en/list/) | Facts only; no text reproduced | Names, categories, inscription years, coordinates and facts about World Heritage sites | ✅ used |
 | `world_bank_wdi` | [World Bank WDI](https://data.worldbank.org/) | CC BY 4.0 | Population, density, merchandise exports (API v2) | ✅ used |
 | OpenStreetMap | [OSM](https://www.openstreetmap.org/) | ODbL (share-alike) | Roads, tunnels, cities | ⏳ evaluated, not used: share-alike obligations for derived databases need a legal decision first; not needed for the v2 sample. Re-evaluated 2026-12-01 for the map layers: not used (see [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md#map-layers), decision of 2026-12-01) |
 | OpenTopoMap | [OpenTopoMap](https://opentopomap.org/) | CC BY-SA (tiles) | Topographic map tiles | ⏳ evaluated 2026-12-01, not used: Web Mercator raster tiles can't be overlaid on the SVG map; a public tile server isn't for app-scale traffic |
@@ -82,6 +83,13 @@ How the Discovery seed set (v2.4.0, 59 items, `discovery/geography.json`) was ve
 - **Reference links**: canonical English Wikipedia URLs resolved through the MediaWiki API (e.g. "Bab-el-Mandeb" redirects to "Bab al-Mandab Strait"); USGS MCS 2026 for statistics.
 - **Images**: each article's lead image on Wikimedia Commons, accepted only with CC0, public domain, CC BY or CC BY-SA and a named author, read from the Commons `extmetadata` (licence, artist). Thumbnails (500 px) were checked to load. Left without an image: Lake Titicaca (licence given only as "Attribution"), cobalt and nickel (Free Art License), Gobi and Ghawar (no author), Witwatersrand (the lead image shows a garden waterfall, not the gold field).
 - AI-assisted like the earlier sets: **spot-check before importing to production** (`npm run discoveries -- list --status verified`).
+
+How the World Heritage tour (81 questions, `questions/tour-world-heritage.json`) was verified (2026-12-17):
+- Every question, explanation and fun fact restates facts from UNESCO's official World Heritage List: the short descriptions in the [XML export](https://whc.unesco.org/en/list/xml/), read in parts, and the Gelati Monastery page. Wording is our own.
+- Site coordinates, categories and inscription years come from the same export. `properties.inscribed` is the UNESCO year; construction dates appear only in question texts.
+- Sites whose record was incomplete (e.g. Meteora, Kamchatka) were left out, and figures that disagree with facts already in the game (depth of Baikal, height of Everest) are not used.
+- Wrong options are general knowledge, not taken from UNESCO.
+- AI-assisted: **spot-check before importing to production.**
 
 ## Data freshness
 

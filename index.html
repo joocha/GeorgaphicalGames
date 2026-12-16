@@ -180,6 +180,7 @@ h1{margin:2px 0 6px;font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .picked{color:var(--hint);font-size:13px}
 .expl{margin:0;font-size:14px;line-height:1.4}
 .src{color:var(--hint);font-size:11px;margin:0}
+.srcl{background:none;padding:4px 0;color:var(--accent);font-size:12px;font-weight:600}
 .bottom{max-height:62%;overflow-y:auto}
 .unlocked{background:color-mix(in srgb,var(--good) 16%,var(--bg2));border-radius:12px;padding:10px;font-weight:700}
 
@@ -715,7 +716,7 @@ const Discovery=(()=>{
   // Returns true if a sheet was open (so Back closes it instead of leaving).
   function close(){if(!sheet)return false;sheet.remove();sheet=null;try{back&&back.focus&&back.focus()}catch(e){}back=null;return true}
   addEventListener("keydown",e=>{if(e.key==="Escape")close()});
-  return{show,clear,close};
+  return{show,clear,close,openLink};
 })();
 
 /* ===== GAME ===== */
@@ -840,7 +841,12 @@ const FALLBACK_LEVELS=[
   {number:2,code:"hydro",name:"Hydro Explorer",icon:"💧",multiplier:2,shortDescription:"Rivers, lakes, waterfalls, seas, straits and canals."},
   {number:3,code:"earth",name:"Earth Explorer",icon:"⛰️",multiplier:3,shortDescription:"Mountain ranges, peaks, passes, volcanoes and canyons."},
   {number:4,code:"resources",name:"Resource Explorer",icon:"⛏️",multiplier:4,shortDescription:"Gold, copper, lithium, cobalt and the countries that mine them."},
-  {number:5,code:"master",name:"Master Explorer",icon:"🧭",multiplier:5,shortDescription:"Mixed challenges that combine everything you have learned."}];
+  {number:5,code:"master",name:"Master Explorer",icon:"🧭",multiplier:5,shortDescription:"Mixed challenges that combine everything you have learned."},
+  {number:11,code:"world_heritage",name:"მსოფლიო მემკვიდრეობა (UNESCO)",icon:"🏛️",multiplier:1,countsTowardsScore:false,shortDescription:"World Heritage: remarkable cultural and natural sites around the world."}];
+// A tour (countsTowardsScore false) is played like a level but isn't one of the
+// numbered levels and its points don't unlock them.
+const isTour=l=>l.countsTowardsScore===false;
+const levelLabel=l=>isTour(l)?"Tour":`Level ${l.number}`;
 let LEVELS=null;
 async function loadLevels(){if(!online())return null;
   try{const d=await api("GET","/levels");LEVELS=d.levels;setProgress(d.player);return LEVELS}catch(e){console.warn("levels:",e.message);return null}}
@@ -860,9 +866,9 @@ function goHome(){
     const progTxt=m?`${m.mastered}/${m.total} mastered`:l.completed?"Completed":"Not completed";
     const hint=locked?(LEVELS?l.unlockHint:"Open GeoAIGames in Telegram to unlock"):null;
     const up=locked&&l.unlockProgress,lockTxt=up?`🔒 ${fmt(up.score)} / ${fmt(up.required)} points`:"🔒 Locked";
-    return `<button class="lvl${locked?" locked":""}${l.completed?" done":""}" data-code="${esc(l.code)}" aria-label="Level ${l.number}, ${esc(l.name)}${locked?", locked":""}">
+    return `<button class="lvl${locked?" locked":""}${l.completed?" done":""}" data-code="${esc(l.code)}" aria-label="${levelLabel(l)}, ${esc(l.name)}${locked?", locked":""}">
       <span class="ico">${l.icon}</span>
-      <span class="ttl"><small>Level ${l.number}</small>${esc(l.name)}</span>
+      <span class="ttl"><small>${levelLabel(l)}</small>${esc(l.name)}</span>
       <span class="mul">×${l.multiplier}</span>
       <span class="ds">${esc(locked?hint:l.shortDescription)}</span>
       <span class="meta">${locked?(up?`<span>${lockTxt}</span><span class="bar"><i style="width:${Math.min(100,Math.round(up.score/up.required*100))}%"></i></span>`:lockTxt):`<span>Best ${fmt(bestV)}</span><span class="bar"><i style="width:${pct}%"></i></span><span>${esc(progTxt)}</span>`}
@@ -878,14 +884,14 @@ function openIntro(l){
   const pts=(l.modes&&l.modes[0]&&l.modes[0].points)||{correct:10,streakBonusCap:5};
   const cats=(l.categories||[]).map(c=>`<span class="${c.questions?"":"soon"}">${esc(c.name)}${c.questions?"":" · soon"}</span>`).join("");
   $("sIntro").innerHTML=`
-    <div class="head"><span class="ico">${l.icon}</span><div><div class="hint">Level ${l.number} · ×${l.multiplier} points</div><h1 style="margin:0">${esc(l.name)}</h1></div></div>
+    <div class="head"><span class="ico">${l.icon}</span><div><div class="hint">${isTour(l)?"Tour":`Level ${l.number} · ×${l.multiplier} points`}</div><h1 style="margin:0">${esc(l.name)}</h1></div></div>
     <p class="sub" style="color:var(--text)">${esc(l.description||l.shortDescription)}</p>
     <div class="kind">Categories</div><div class="chips">${cats}</div>
     <div class="kind">Rules</div>
     <ul class="rules"><li>${l.rounds||10} rounds. Some are answered on the map, some with options.</li>
       <li>${pts.correct} points per correct answer, plus a streak bonus of up to ${pts.streakBonusCap}.</li>
       <li>Questions with several answers give partial points.</li>
-      <li>Every point is multiplied by ×${l.multiplier} on this level.</li></ul>
+      <li>${isTour(l)?"This tour has its own best score. Its points don't unlock levels.":`Every point is multiplied by ×${l.multiplier} on this level.`}</li></ul>
     <div class="best"><span>Best score</span><span>${l.best==null?"Not played yet":fmt(l.best)+" points"}</span></div>
     <button class="cta" id="introPlay">Start game</button>`;
   $("introPlay").onclick=()=>{haptic("tap");startEngine(l)};
@@ -1007,10 +1013,14 @@ async function submitEQ(answer){
   const msg=r.isCorrect?`Correct! +${fmt(r.points)}`:r.fraction>0?`Partly right · +${fmt(r.points)}`:"Not this time.";
   const last=EG.i===EG.qs.length-1;
   const extra=r.offMapAnswers&&r.offMapAnswers.length?` (Also: ${r.offMapAnswers.join(", ")}, too small for this map.)`:"";
-  $("bottom").insertAdjacentHTML("beforeend",`<p class="expl">${esc(r.explanation)}${esc(extra)}</p>
-    ${r.source?`<p class="src">Source: ${esc(r.source.name)}${r.source.year?`, ${r.source.year} data`:""}</p>`:""}
+  $("bottom").insertAdjacentHTML("beforeend",`<p class="expl">${esc(r.explanation)}${esc(extra)}</p>${r.funFact?`
+    <div class="dfact"><b>Did you know?</b> ${esc(r.funFact)}</div>`:""}
+    ${r.source?`<p class="src">Source: ${esc(r.source.name)}${r.source.year?`, ${r.source.year} data`:""}${r.referenceUrl?` · <button class="srcl" id="srcLink">Read more ↗</button>`:""}</p>`:""}
     <div class="fb"><p class="${r.isCorrect?"ok":"no"}">${esc(msg)}${r.multiplier>1&&r.points?` <small>(×${r.multiplier})</small>`:""}</p><button class="cta" id="next">${last?"Results":"Next"}</button></div>`);
   $("next").onclick=()=>{haptic("tap");EG.i++;EG.i>=EG.qs.length?finishEngine():renderEQ()};
+  // The extra fact can push Next out of the scrolling panel on small phones.
+  if(r.funFact)$("next").scrollIntoView({block:"nearest"});
+  if(r.referenceUrl&&$("srcLink"))$("srcLink").onclick=()=>{haptic("tap");Discovery.openLink(r.referenceUrl)};
   // Discovery for the round just answered; the server derives the topic.
   Discovery.show({sessionId:EG.sid,round:q.round,map:gameMap,host:$("bottom")});
 }
@@ -1023,7 +1033,7 @@ async function finishEngine(){
   const r=d.result,l=eg.level;
   const msg=r.correctCount>=9?"Master explorer!":r.correctCount>=7?"Great expedition!":r.correctCount>=5?"Good trip!":"Keep exploring!";
   $("sResult").innerHTML=`
-    <div class="hint">Level ${l.number} · ${esc(l.name)}</div>
+    <div class="hint">${levelLabel(l)} · ${esc(l.name)}</div>
     <div class="big">${r.correctCount}<small> / ${r.totalRounds}</small></div>
     <div style="font-size:20px;font-weight:700">${msg}</div>
     ${d.best.isNew?`<div class="newbest">New best score!</div>`:""}

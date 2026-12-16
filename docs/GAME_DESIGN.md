@@ -54,6 +54,12 @@ Mountain ranges, peaks, passes, valleys, volcanoes, canyons, tunnels. 20 verifie
 
 18 verified questions that combine facts: strategic straits and what they connect, a shipping route through Bab-el-Mandeb and Suez, countries with both the Andes and the Amazon (derived by intersecting two verified relations), climate (Köppen BWh, tropical rainforest), the Sahel, deserts and forests, population and density (World Bank 2024), merchandise exports (World Bank 2024). Megacities: ⏳ (sources disagree on agglomeration definitions; needs a chosen, documented source).
 
+### Tour · მსოფლიო მემკვიდრეობა (UNESCO) (×1) ✅
+
+World Heritage, code `world_heritage`: 81 questions on cultural, natural and mixed sites, including all four sites in Georgia. Open from the start, played like Levels 2–5. After each answer it also shows a "Did you know?" fact and a link to the UNESCO page. It has its own best score; its points don't unlock levels.
+
+**Decision (2026-12-17): a tour is a `game_levels` row outside the progression, not a sixth level.** Previous: every engine game was a numbered level and counted towards unlocking. New: level number 11 and `countsTowardsLifetimeScore = false`. Reason: the engine needs a level row, but a sixth level would raise Level 5 players to 6 for good, and its points would unlock geography levels. Implication: one additive migration; existing players and rules unchanged. The next tour can follow the same pattern.
+
 ## Question types ✅
 
 All nine types are supported by one engine ([QUESTION_ENGINE.md](QUESTION_ENGINE.md)):

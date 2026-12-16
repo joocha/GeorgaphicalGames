@@ -30,6 +30,7 @@ Last updated: 2026-11-28 (v2.3.0 live; v2.4.0 Discovery System implemented and t
 | **Map layers, phase 2: Map Layers button and panel (Rivers, Lakes; Terrain, Roads, Regions, Cities listed as "Soon")** | v2.4.0 (not deployed) |
 | **Map layers, phase 3: Terrain / Mountains, Roads, Regions, Cities from Natural Earth; zoom tiers; names after answering; terrain detail tiles per visible area** | v2.4.0 (not deployed) |
 | **Map layers, phase 4: detail files loaded on zoom (low bandwidth), loading spinner, failure back-off; regression, performance and error-handling checks** | v2.4.0 (not deployed) |
+| **World Heritage tour (UNESCO): 81 questions, fun facts and source links, outside the geography progression** | unreleased (not deployed) |
 | **Unlocking by lifetime score (1,000 / 3,000 / 6,000 / 10,000), `user_profiles.level`, name line with score and level** | v2.1.0 |
 
 ## Current stage

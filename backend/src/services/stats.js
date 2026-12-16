@@ -54,8 +54,9 @@ export async function getPlayerStats(db, userId) {
       accuracy: answered ? Math.round((totals.correct_answers / answered) * 1000) / 10 : null,
       averageResponseMs: timing.avg_response_ms,
       lastPlayedAt: totals.last_played_at,
-      unlockedLevels: levels.filter((l) => l.unlocked).map((l) => l.number),
-      completedLevels: levels.filter((l) => l.completed).map((l) => l.number),
+      // The numbered geography levels; tours are in `levels` below.
+      unlockedLevels: levels.filter((l) => l.unlocked && l.countsTowardsScore).map((l) => l.number),
+      completedLevels: levels.filter((l) => l.completed && l.countsTowardsScore).map((l) => l.number),
     },
     levels: levels.map((l) => ({
       number: l.number, code: l.code, gamesPlayed: l.progress.plays, best: l.best, accuracy: l.progress.accuracy,

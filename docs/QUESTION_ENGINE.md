@@ -46,6 +46,8 @@ Database: `question_bank` ([DATABASE_SCHEMA.md](DATABASE_SCHEMA.md)). Authoring:
 | `correct` | if no `fact` | labels / country names / `[[left, right], ...]` |
 | `fact` | recommended | reference to verified knowledge; answers are **derived** from it |
 | `explanation` | yes | shown after answering |
+| `funFact` | no | short "Did you know?" line shown after answering |
+| `reference` | no | https page that confirms the answer ("Read more") |
 | `source`, `year` | yes / for statistics | `data_sources.code`, data year |
 | `basePoints`, `timeLimitSec`, `language`, `active`, `status`, `origin` | no | defaults 100, null, `en`, true, file status, `curated` |
 
